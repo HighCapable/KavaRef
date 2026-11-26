@@ -19,18 +19,20 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo.android
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.matcher.WildcardTypeMatcher
+import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.condition.matcher.extension.parameterizedBy
 import com.highcapable.kavaref.condition.matcher.extension.toTypeMatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.lang.reflect.Type
+import java.lang.reflect.TypeVariable
 
 @RunWith(AndroidJUnit4::class)
 class TypeConditionInstrumentedTest {
@@ -68,5 +70,22 @@ class TypeConditionInstrumentedTest {
     fun wildcardMatcherMatchesBounds() {
         assertEquals(listOf("upperBounded"), wildcardMethods(WildcardTypeMatcher(upperBounds = listOf(Number::class.toTypeMatcher()))))
         assertEquals(listOf("lowerBounded"), wildcardMethods(WildcardTypeMatcher(lowerBounds = listOf(Number::class.toTypeMatcher()))))
+    }
+
+    @Test
+    fun typeParametersPreservesDuplicateMatchersByPosition() {
+        val numberBound = NumberBoundTypeVarMatcher
+        assertEquals(
+            listOf("pairNumberTypeParams"),
+            resolver.method { typeParameters(numberBound, numberBound) }.map { it.self.name }
+        )
+        assertEquals(
+            listOf("mixedTypeParams", "singleNumberTypeParam"),
+            resolver.method { emptyTypeParametersNot(); typeParametersNot(numberBound, numberBound) }.map { it.self.name }.sorted()
+        )
+    }
+
+    private object NumberBoundTypeVarMatcher : TypeMatcher {
+        override fun matches(type: Type) = type is TypeVariable<*> && type.bounds.singleOrNull() == Number::class.java
     }
 }

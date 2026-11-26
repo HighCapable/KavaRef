@@ -19,7 +19,6 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo.android;
 
 import java.util.List;
@@ -43,5 +42,14 @@ public class TypeConditionFixtures {
     }
 
     public void lowerBounded(List<? super Number> list) {
+    }
+
+    public <A extends Number> void singleNumberTypeParam() {
+    }
+
+    public <A extends Number, B extends Number> void pairNumberTypeParams() {
+    }
+
+    public <A extends Number, B extends CharSequence> void mixedTypeParams() {
     }
 }
