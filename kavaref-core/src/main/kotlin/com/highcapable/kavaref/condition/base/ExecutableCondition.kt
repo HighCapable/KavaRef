@@ -45,10 +45,10 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
     var parametersCondition: ((List<Class<*>>) -> Boolean)? = null
 
     /** @see Executable.getTypeParameters */
-    val typeParameters = mutableSetOf<TypeMatcher>()
+    val typeParameters = mutableListOf<TypeMatcher>()
 
     /** @see Executable.getTypeParameters */
-    val typeParametersNot = mutableSetOf<TypeMatcher>()
+    val typeParametersNot = mutableListOf<TypeMatcher>()
 
     /** @see Executable.getParameterCount */
     var parameterCount: Int? = null
