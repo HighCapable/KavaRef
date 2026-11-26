@@ -530,8 +530,9 @@ object MemberProcessor {
         noVague: String
     ): Boolean {
         // The order of annotations is not defined, compare them as a set.
-        if (conditionKey.size != annotations.size) return false
-        return conditionKey.mapTo(mutableSetOf()) { it.toTypeClass(context, noVague) } == annotations.toSet()
+        return conditionKey.size == annotations.size && conditionKey.mapTo(mutableSetOf()) {
+            it.toTypeClass(context, noVague)
+        } == annotations.toSet()
     }
 
     private fun compareAnnotationTypesNot(
@@ -547,9 +548,8 @@ object MemberProcessor {
         conditionKey: Collection<Collection<Any>>,
         annotations: List<List<Class<*>>>,
         noVague: String
-    ): Boolean {
-        if (conditionKey.size != annotations.size) return false
-        return conditionKey.zip(annotations).all { (key, value) -> compareAnnotationTypes(context, key, value, noVague) }
+    ) = conditionKey.size == annotations.size && conditionKey.zip(annotations).all { (key, value) ->
+        compareAnnotationTypes(context, key, value, noVague)
     }
 
     @JvmName("compareAnnotationTypesNotMultiple")
