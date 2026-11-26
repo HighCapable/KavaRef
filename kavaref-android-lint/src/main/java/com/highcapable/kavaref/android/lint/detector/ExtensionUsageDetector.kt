@@ -56,8 +56,13 @@ import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClassLiteralExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtNullableType
+import org.jetbrains.kotlin.psi.KtProjectionKind
 import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtTypeElement
+import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.uast.UBinaryExpression
 import org.jetbrains.uast.UBinaryExpressionWithType
 import org.jetbrains.uast.UBlockExpression
@@ -194,7 +199,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 Class.forName(name)
                 Class.forName(name, initialize, loader)
                 Class.forName(name) as Class<Some>
-                Class.forName(name) as? Class<Some>
                 runCatching { Class.forName(name) }.getOrNull()
                 Some::class.java
                 Some::class.javaObjectType
@@ -214,7 +218,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 name.toClass()
                 name.toClass(loader, initialize)
                 name.toClass<Some>()
-                name.toClassOrNull<Some>()
                 name.toClassOrNull()
                 classOf<Some>()
                 classOf<Some>(primitiveType = false)
@@ -249,6 +252,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     )
 
     override fun createUastHandler(context: JavaContext): UElementHandler? {
+        if (context.uastFile?.packageName == EXTENSION_PACKAGE_NAME) return null
         if (context.evaluator.findClass(EXTENSION_MARKER_CLASS) == null) return null
 
         return context.createKotlinOnlyUastHandler(object : UElementHandler() {
@@ -294,9 +298,10 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         val callExpression = (uastParent as? UQualifiedReferenceExpression)?.takeIf { it.selector == this } ?: this
         val parent = callExpression.uastParent as? UQualifiedReferenceExpression ?: return
         if (parent.receiver != callExpression) return
-        if (parent.selector.asSourceString() != JAVA_CLASS_PROPERTY) return
+        if ((parent.selector.sourcePsi?.text ?: parent.selector.asSourceString()) != JAVA_CLASS_PROPERTY) return
 
-        val arrayClass = "$ARRAY_CLASS(${valueArguments[0].asSourceString()})"
+        val elementTypeText = valueArguments[0].sourcePsi?.text ?: return
+        val arrayClass = "$ARRAY_CLASS($elementTypeText)"
         // "ArrayClass" returns a different generic type, keep the original type where it can be affected.
         val replacement = if (parent.isTypeIndependent(context)) arrayClass else "$arrayClass as $JAVA_CLASS_ANY_TYPE"
         context.report(
@@ -344,27 +349,62 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     }
 
     private fun UBinaryExpressionWithType.reportClassForNameAsType(context: JavaContext) {
+        if (operationKind != UastBinaryExpressionWithTypeKind.TypeCast.INSTANCE) return
         val call = operand.findClassForNameCall() ?: return
         if (call.methodName != JAVA_CLASS_FOR_NAME) return
         val method = call.resolve() ?: return
         if (!context.evaluator.isMemberInClass(method, JAVA_CLASS)) return
 
-        val functionName = when {
-            operationKind == UastBinaryExpressionWithTypeKind.TypeCast.INSTANCE -> TO_CLASS
-            operationKind.name == "as?" -> TO_CLASS_OR_NULL
-            else -> return
-        }
-        val importTarget = if (functionName == TO_CLASS) TO_CLASS_IMPORT else TO_CLASS_OR_NULL_IMPORT
-        val typeText = typeReference?.sourcePsi?.text?.toClassTypeArgument() ?: return
-        val replacement = call.classForNameReplacement(functionName, typeText) ?: return
+        val typeText = extractValidClassTypeArgument() ?: return
+        val replacement = call.classForNameReplacement(TO_CLASS, typeText) ?: return
 
         context.report(
             issue = ISSUE,
             scope = this,
             location = context.getLocation(this),
             message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with '$functionName'", replacement, importTarget)
+            quickfixData = buildReplaceFix("Replace with '$TO_CLASS'", replacement, TO_CLASS_IMPORT)
         )
+    }
+
+    private fun UBinaryExpressionWithType.extractValidClassTypeArgument(): String? {
+        val castType = type as? PsiClassType ?: return null
+        if (castType.resolve()?.qualifiedName != JAVA_CLASS) return null
+        val psiTypeArg = castType.parameters.singleOrNull() ?: return null
+        if (psiTypeArg.canonicalText == "kotlin.Nothing") return null
+        if (psiTypeArg.annotations.any { it.qualifiedName?.endsWith(".Nullable") == true }) return null
+
+        var ktTypeElement = when (val source = typeReference?.sourcePsi) {
+            is KtTypeReference -> source.typeElement
+            is KtUserType -> source
+            else -> null
+        }
+        while (ktTypeElement is KtUserType && ktTypeElement.typeArguments.isEmpty()) {
+            val alias = ktTypeElement.referenceExpression?.references
+                ?.firstNotNullOfOrNull { it.resolve() as? KtTypeAlias } ?: break
+            if (alias.typeParameters.isNotEmpty()) return null
+            ktTypeElement = alias.getTypeReference()?.typeElement
+        }
+        val userType = ktTypeElement as? KtUserType ?: return null
+        val projection = userType.typeArguments.singleOrNull() ?: return null
+        if (projection.projectionKind != KtProjectionKind.NONE) return null
+        val argReference = projection.typeReference ?: return null
+        if (argReference.typeElement.unwrappedAliasElement() is KtNullableType) return null
+        val argText = argReference.text.trim()
+        if (argText == "Nothing" || (argReference.typeElement.unwrappedAliasElement() as? KtUserType)?.referencedName == "Nothing")
+            return null
+
+        return argText
+    }
+
+    private fun KtTypeElement?.unwrappedAliasElement(): KtTypeElement? {
+        var current = this
+        while (current is KtUserType && current.typeArguments.isEmpty()) {
+            val alias = current.referenceExpression?.references
+                ?.firstNotNullOfOrNull { it.resolve() as? KtTypeAlias } ?: break
+            current = alias.getTypeReference()?.typeElement
+        }
+        return current
     }
 
     private fun UCallExpression.classForNameReplacement(functionName: String, typeText: String? = null): String? {
@@ -373,8 +413,9 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         val arguments = when (valueArguments.size) {
             1 -> "()"
             3 -> {
-                val initialize = valueArguments[1].asSourceString()
-                val loader = valueArguments[2].asSourceString()
+                if ((valueArguments[2] as? ULiteralExpression)?.isNull == true) return null
+                val initialize = valueArguments[1].sourcePsi?.text ?: return null
+                val loader = valueArguments[2].sourcePsi?.text ?: return null
                 "($loader, $initialize)"
             }
             else -> return null
@@ -383,14 +424,8 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         return "$className.$functionName$typeParameter$arguments"
     }
 
-    private fun String.toClassTypeArgument(): String {
-        val source = trim()
-        if (!source.startsWith("Class<") || !source.endsWith(">")) return source
-        return source.removePrefix("Class<").dropLast(1).trim()
-    }
-
     private fun UQualifiedReferenceExpression.reportClassOf(context: JavaContext) {
-        val selectorName = selector.asSourceString()
+        val selectorName = selector.sourcePsi?.text ?: selector.asSourceString()
         if (selectorName !in setOf(JAVA_CLASS_LITERAL, JAVA_CLASS_OBJECT_TYPE, JAVA_CLASS_PRIMITIVE_TYPE)) return
 
         val classLiteral = receiver as? UClassLiteralExpression ?: return
@@ -398,7 +433,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         if (!receiverExpression.isTypeReceiver()) return
 
         val literalClass = (classLiteral.type as? PsiClassType)?.resolve()
-        val typeText = classLiteral.classOfTypeText(literalClass) ?: return
+        val typeText = classLiteral.classOfTypeText(context, literalClass) ?: return
         val isWrapperClass = literalClass?.qualifiedName in JAVA_WRAPPER_CLASSES
         val isKotlinPrimitive = isWrapperClass && classLiteral.receiverName() in KOTLIN_PRIMITIVE_TYPES &&
             classLiteral.resolveReceiverTypeAlias() == null
@@ -442,11 +477,14 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     private fun UClassLiteralExpression.resolveReceiverTypeAlias() =
         receiverNameReference()?.references?.firstNotNullOfOrNull { it.resolve() } as? KtTypeAlias
 
-    private fun UClassLiteralExpression.classOfTypeText(literalClass: PsiClass?): String? {
+    private fun UClassLiteralExpression.classOfTypeText(context: JavaContext, literalClass: PsiClass?): String? {
         val receiver = receiverPsi() ?: return null
+        if (receiverName() == "Nothing") return null
         if (receiver is KtCallExpression) return receiver.text
         if (literalClass == null) return null
         val typeAlias = resolveReceiverTypeAlias()
+        if (typeAlias?.getTypeReference()?.text?.trim() == "Nothing") return null
+        if (typeAlias == null && literalClass.hasEnclosingTypeParameters(context)) return null
         val typeParameterCount = typeAlias?.typeParameters?.size ?: literalClass.typeParameters.size
         if (typeAlias == null && typeParameterCount > 0 &&
             receiverName()?.removePrefix("Mutable") != literalClass.name
@@ -454,6 +492,16 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         if (typeParameterCount == 0) return receiver.text
 
         return "${receiver.text}<${List(typeParameterCount) { "*" }.joinToString()}>"
+    }
+
+    private fun PsiClass.hasEnclosingTypeParameters(context: JavaContext): Boolean {
+        var current: PsiClass = this
+        while (!context.evaluator.isStatic(current)) {
+            val enclosing = current.containingClass ?: return false
+            if (enclosing.typeParameters.isNotEmpty()) return true
+            current = enclosing
+        }
+        return false
     }
 
     private fun UCallExpression.reportAssignableFrom(context: JavaContext) {
@@ -558,6 +606,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         if (argument.selector.asSourceString() != JAVA_MODIFIERS_PROPERTY) return
         // Only Class and Member have the modifier extensions.
         val receiverClass = (argument.receiver.getExpressionType() as? PsiClassType)?.resolve() ?: return
+        if (receiverClass.qualifiedName == JAVA_CLASS && propertyName == MODIFIER_IS_INTERFACE) return
         if (receiverClass.qualifiedName != JAVA_CLASS &&
             !context.evaluator.implementsInterface(receiverClass, JAVA_REFLECT_MEMBER_CLASS, false)
         ) return

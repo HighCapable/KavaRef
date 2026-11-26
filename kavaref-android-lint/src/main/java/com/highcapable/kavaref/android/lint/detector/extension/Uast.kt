@@ -48,6 +48,12 @@ import org.jetbrains.uast.UastPrefixOperator
 import org.jetbrains.uast.expressions.UInjectionHost
 import org.jetbrains.uast.toUElementOfType
 
+private val HIGHER_PRECEDENCE_BINARY_TOKENS = setOf(
+    KtTokens.MUL, KtTokens.DIV, KtTokens.PERC,
+    KtTokens.PLUS, KtTokens.MINUS, KtTokens.RANGE,
+    KtTokens.RANGE_UNTIL, KtTokens.IDENTIFIER
+)
+
 internal fun JavaContext.createKotlinOnlyUastHandler(handler: UElementHandler) =
     handler.takeIf { file.name.endsWith(".kt") }
 
@@ -120,6 +126,9 @@ internal fun UExpression.wrapForParent(replacement: String): String {
 }
 
 internal fun UExpression.wrapInfixForParent(replacement: String): String {
+    val ktParent = sourcePsi?.parent
+    if (ktParent is KtBinaryExpression && ktParent.operationToken in HIGHER_PRECEDENCE_BINARY_TOKENS) return "($replacement)"
+
     val needsParentheses = when (val parent = uastParent) {
         is UQualifiedReferenceExpression -> parent.receiver == this
         is UBinaryExpressionWithType, is UPrefixExpression, is UPostfixExpression -> true

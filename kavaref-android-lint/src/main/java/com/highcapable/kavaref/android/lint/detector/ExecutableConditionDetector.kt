@@ -42,6 +42,7 @@ import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULambdaExpression
+import org.jetbrains.uast.UParenthesizedExpression
 import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.UReturnExpression
 import org.jetbrains.uast.USimpleNameReferenceExpression
@@ -79,25 +80,37 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             "annotatedExceptionTypesNot"
         )
 
+        private val ANDROID_UNSUPPORTED_ANNOTATED_CONDITION_GETTERS = setOf(
+            "getAnnotatedReturnType",
+            "getAnnotatedReturnTypeNot",
+            "getAnnotatedReceiverType",
+            "getAnnotatedReceiverTypeNot",
+            "getAnnotatedParameterTypes",
+            "getAnnotatedParameterTypesNot",
+            "getAnnotatedExceptionTypes",
+            "getAnnotatedExceptionTypesNot"
+        )
+
         private val EMPTY_CONDITION_FUNCTIONS = mapOf(
             "annotations" to "emptyAnnotations",
             "annotationsNot" to "emptyAnnotationsNot",
             "parameters" to "emptyParameters",
             "parametersNot" to "emptyParametersNot",
-            "genericParameters" to "emptyParameters",
-            "genericParametersNot" to "emptyParametersNot",
-            "parameterAnnotations" to "emptyParameters",
-            "parameterAnnotationsNot" to "emptyParametersNot",
-            "annotatedParameterTypes" to "emptyParameters",
-            "annotatedParameterTypesNot" to "emptyParametersNot",
             "typeParameters" to "emptyTypeParameters",
             "typeParametersNot" to "emptyTypeParametersNot",
             "exceptionTypes" to "emptyExceptionTypes",
             "exceptionTypesNot" to "emptyExceptionTypesNot",
-            "annotatedExceptionTypes" to "emptyExceptionTypes",
-            "annotatedExceptionTypesNot" to "emptyExceptionTypesNot",
             "genericExceptionTypes" to "emptyGenericExceptionTypes",
             "genericExceptionTypesNot" to "emptyGenericExceptionTypesNot"
+        )
+
+        private val NO_OP_EMPTY_ARGUMENTS_FUNCTIONS = setOf(
+            "modifiers",
+            "modifiersNot",
+            "genericParameters",
+            "genericParametersNot",
+            "parameterAnnotations",
+            "parameterAnnotationsNot"
         )
 
         val UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE = Issue.create(
@@ -140,13 +153,18 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
 
         override fun visitCallExpression(node: UCallExpression) {
             val methodName = node.methodName ?: return
-            if (methodName in ANDROID_UNSUPPORTED_ANNOTATED_CONDITION_FUNCTIONS) reportUnsupportedCondition(node, methodName)
-            EMPTY_CONDITION_FUNCTIONS[methodName]?.let { reportEmptyConditionArguments(node, it) }
+            if (methodName in ANDROID_UNSUPPORTED_ANNOTATED_CONDITION_FUNCTIONS && reportUnsupportedCondition(node, methodName)) return
+            if (methodName in ANDROID_UNSUPPORTED_ANNOTATED_CONDITION_GETTERS && reportUnsupportedGetterCall(node, methodName)) return
+            EMPTY_CONDITION_FUNCTIONS[methodName]?.let {
+                reportEmptyConditionArguments(node, it)
+                return
+            }
+            if (methodName in NO_OP_EMPTY_ARGUMENTS_FUNCTIONS) reportNoOpEmptyConditionArguments(node, methodName)
         }
 
-        private fun reportUnsupportedCondition(node: UCallExpression, methodName: String) {
-            val method = node.resolve() ?: return
-            if (!method.isExecutableConditionFunction()) return
+        private fun reportUnsupportedCondition(node: UCallExpression, methodName: String): Boolean {
+            val method = node.resolve() ?: return false
+            if (!method.isExecutableConditionFunction()) return false
 
             val callLocation = context.getCallLocation(node, includeReceiver = false, includeArguments = true)
             val location = callLocation.toReportCallExpressionLocation(context)
@@ -157,6 +175,24 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
                 message = "`$methodName` is not supported on Android",
                 quickfixData = lintFix
             )
+            return true
+        }
+
+        private fun reportUnsupportedGetterCall(node: UCallExpression, methodName: String): Boolean {
+            if (context.file.name.endsWith(".kt") || node.valueArgumentCount != 0) return false
+            val method = node.resolve() ?: return false
+            if (!method.isExecutableConditionFunction()) return false
+
+            val reportNode = node.reportNode()
+            val location = context.getLocation(reportNode)
+            val lintFix = reportNode.takeIf { it.isStatement() }?.statementLocation()?.let { buildDeleteFix(it) }
+
+            context.report(
+                UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE, reportNode, location,
+                message = "`$methodName` is not supported on Android",
+                quickfixData = lintFix
+            )
+            return true
         }
 
         private fun reportEmptyConditionArguments(node: UCallExpression, emptyFunction: String) {
@@ -175,6 +211,23 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             context.report(
                 EMPTY_CONDITION_ARGUMENTS_ISSUE, node, location,
                 message = "No arguments are found, did you mean `$emptyFunction()`?",
+                quickfixData = lintFix
+            )
+        }
+
+        private fun reportNoOpEmptyConditionArguments(node: UCallExpression, methodName: String) {
+            if (node.valueArgumentCount != 0) return
+
+            val method = node.resolve() ?: return
+            if (method.containingClass?.qualifiedName !in MEMBER_CONDITION_CLASSES) return
+
+            val callLocation = context.getCallLocation(node, includeReceiver = false, includeArguments = true)
+            val location = callLocation.toReportCallExpressionLocation(context)
+            val lintFix = node.deleteCallLocation(callLocation)?.let { buildDeleteFix(it) }
+
+            context.report(
+                EMPTY_CONDITION_ARGUMENTS_ISSUE, node, location,
+                message = "`$methodName()` without arguments adds no condition",
                 quickfixData = lintFix
             )
         }
@@ -219,15 +272,17 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             return name in ANDROID_UNSUPPORTED_ANNOTATED_CONDITION_FUNCTIONS
         }
 
-        private fun USimpleNameReferenceExpression.reportNode(): UElement {
+        private fun UElement.reportNode(): UElement {
             val parent = uastParent
             val grandparent = parent?.uastParent
 
             fun UElement.outermostQualifiedReference(): UElement {
                 var current: UElement = this
                 while (true) {
+                    while (current.uastParent is UParenthesizedExpression) current = current.uastParent ?: return current
                     val next = current.uastParent as? UQualifiedReferenceExpression ?: return current
                     if (next.receiver != current) return current
+
                     current = next
                 }
             }

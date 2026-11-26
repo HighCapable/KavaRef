@@ -17,6 +17,7 @@ dependencies {
     compileOnly(libs.android.lint.api)
     compileOnly(libs.android.lint.checks)
 
+    testImplementation(libs.junit)
     testImplementation(libs.android.lint)
     testImplementation(libs.android.lint.tests)
 }
