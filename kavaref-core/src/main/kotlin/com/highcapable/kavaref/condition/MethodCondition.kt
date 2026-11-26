@@ -158,7 +158,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     }
 
     /** @see Method.getDefaultValue */
-    fun defaultValue(value: Any?) = apply {
+    fun defaultValue(value: Any) = apply {
         this.defaultValue = value
     }
 
