@@ -23,14 +23,10 @@
 
 package com.highcapable.kavaref.runtime
 
-import com.highcapable.kavaref.generated.KavaRefProperties
-
 /**
  * Runtime class for `KavaRef` logging.
  */
 object KavaRefRuntime {
-
-    private const val TAG = KavaRefProperties.PROJECT_NAME
 
     private var logger: Logger = DefaultLogger()
 
