@@ -31,6 +31,8 @@ import com.highcapable.kavaref.condition.base.MemberCondition
 import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.condition.type.VagueType
+import com.highcapable.kavaref.extension.ArrayClass
+import com.highcapable.kavaref.extension.ClassLoaderProvider
 import com.highcapable.kavaref.extension.classOf
 import com.highcapable.kavaref.extension.toClass
 import com.highcapable.kavaref.generated.KavaRefProperties
@@ -741,7 +743,12 @@ object MemberProcessor {
      */
     internal class ResolveContext(configuration: MemberCondition.Configuration<*>) {
 
-        private val classLoader = configuration.declaringClass.classLoader
+        private val classLoaders = listOfNotNull(
+            configuration.declaringClass.classLoader,
+            ClassLoaderProvider.classLoader,
+            ClassLoaderProvider::class.java.classLoader
+        ).distinct()
+
         private val resolved = mutableMapOf<String, Result<Class<*>>>()
 
         val isOptional = configuration.optional != MemberCondition.Configuration.Optional.NO
@@ -754,7 +761,41 @@ object MemberProcessor {
         val failures: Map<String, List<Pair<Member, Throwable>>>
             field = linkedMapOf<String, MutableList<Pair<Member, Throwable>>>()
 
-        fun resolve(name: String) = resolved.getOrPut(name) { runCatching { name.toClass(classLoader) } }
+        fun resolve(name: String) = resolved.getOrPut(name) {
+            runCatching {
+                var failure: ClassNotFoundException? = null
+                // Keep the first class identity, only a missing class allows another loader to try.
+                classLoaders.forEach { loader ->
+                    try {
+                        return@runCatching loadType(name, loader)
+                    } catch (e: ClassNotFoundException) {
+                        failure = e
+                    }
+                }
+                throw failure ?: ClassNotFoundException(name)
+            }
+        }
+
+        private fun loadType(name: String, loader: ClassLoader): Class<*> {
+            if (!name.startsWith("[")) return loader.loadClass(name)
+
+            val dimensions = name.takeWhile { it == '[' }.length
+            if (dimensions > 255) throw ClassNotFoundException(name)
+
+            val component = name.substring(dimensions)
+            if (!component.startsWith("L")) return name.toClass(loader)
+            if (!component.endsWith(";")) throw ClassNotFoundException(name)
+
+            val componentName = component.substring(1, component.lastIndex)
+            if (componentName.isEmpty() || componentName.any { it == '[' || it == ';' || it == '/' }) throw ClassNotFoundException(name)
+
+            // `Class.forName` wraps component loader failures on Android, preserve them by loading the component directly.
+            var type = loader.loadClass(componentName)
+            repeat(dimensions) {
+                type = ArrayClass(type)
+            }
+            return type
+        }
 
         fun markEvaluated(name: String) {
             evaluatedConditions += name
