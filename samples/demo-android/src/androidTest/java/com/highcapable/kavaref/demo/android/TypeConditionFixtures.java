@@ -55,4 +55,19 @@ public class TypeConditionFixtures {
 
     public <A extends Number, B extends CharSequence> void mixedTypeParams() {
     }
+
+    public static class LoaderToken {
+    }
+
+    public LoaderToken loaderToken(LoaderToken value) {
+        return value;
+    }
+
+    public LoaderToken[][] loaderArrays(LoaderToken[][] values) {
+        return values;
+    }
+
+    public int[][] primitiveArrays(int[][] values) {
+        return values;
+    }
 }

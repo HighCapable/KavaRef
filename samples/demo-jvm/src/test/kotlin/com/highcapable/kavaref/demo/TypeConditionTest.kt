@@ -28,11 +28,16 @@ import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.condition.matcher.extension.parameterizedBy
 import com.highcapable.kavaref.condition.matcher.extension.toTypeMatcher
 import com.highcapable.kavaref.condition.type.VagueType
+import com.highcapable.kavaref.extension.ArrayClass
+import com.highcapable.kavaref.extension.ClassLoaderProvider
+import com.highcapable.kavaref.extension.toClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
+import java.net.URLClassLoader
 
 class TypeConditionTest {
 
@@ -154,6 +159,180 @@ class TypeConditionTest {
             listOf("mixedTypeParams", "singleNumberTypeParam"),
             resolver.method { emptyTypeParametersNot(); typeParametersNot(numberBound, numberBound) }.map { it.self.name }.sorted()
         )
+    }
+
+    /** System class conditions can resolve application types without treating them as missing. */
+    @Test
+    fun systemClassConditionsResolveApplicationTypes() {
+        val typeName = MethodCondition::class.java.name
+        val previous = ClassLoaderProvider.classLoader
+        try {
+            ClassLoaderProvider.classLoader = null
+            assertThrows(NoSuchMethodException::class.java) {
+                Any::class.resolve().method { name = "equals"; parameters(typeName) }
+            }
+            assertEquals(listOf("equals"), Any::class.resolve().method {
+                name = "equals"; parametersNot(typeName)
+            }.map { it.self.name })
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** Configured providers resolve isolated application types for system class conditions. */
+    @Test
+    fun systemClassConditionsUseConfiguredProvider() {
+        val loader = isolatedLoader()
+        val token = loader.loadClass(TypeConditionFixtures.LoaderToken::class.java.name)
+        val previous = ClassLoaderProvider.classLoader
+        try {
+            ClassLoaderProvider.classLoader = loader
+            assertThrows(NoSuchMethodException::class.java) {
+                Any::class.resolve().method { name = "equals"; parameters(token.name) }
+            }
+            assertEquals(listOf("equals"), Any::class.resolve().method {
+                name = "equals"; parametersNot(token.name)
+            }.map { it.self.name })
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** Explicit extension loaders do not fall back to a provider that can load the type. */
+    @Test
+    fun explicitExtensionLoaderDoesNotFallBack() {
+        val previous = ClassLoaderProvider.classLoader
+        val loader = object : ClassLoader(null) {
+            override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
+        }
+        try {
+            ClassLoaderProvider.classLoader = MethodCondition::class.java.classLoader
+            assertThrows(ClassNotFoundException::class.java) { MethodCondition::class.java.name.toClass(loader) }
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** Declaring loaders retain their own class identities even when the provider has the same names. */
+    @Test
+    fun declaringLoaderKeepsSameNamedTypes() {
+        val loader = isolatedLoader()
+        val declaringClass = loader.loadClass(TypeConditionFixtures::class.java.name)
+        val token = loader.loadClass(TypeConditionFixtures.LoaderToken::class.java.name)
+        val previous = ClassLoaderProvider.classLoader
+        try {
+            ClassLoaderProvider.classLoader = TypeConditionFixtures::class.java.classLoader
+            val method = declaringClass.resolve().firstMethod {
+                name = "loaderToken"; parameters(token.name); returnType(token.name)
+            }
+            assertEquals(token, method.self.returnType)
+            assertEquals(listOf(token), method.self.parameterTypes.toList())
+            assertEquals(emptyList<String>(), declaringClass.resolve().optional(silent = true).method {
+                name = "loaderToken"; parametersNot(token.name)
+            }.map { it.self.name })
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** A missing provider class falls back to the library loader. */
+    @Test
+    fun missingProviderTypeFallsBackToLibraryLoader() {
+        val previous = ClassLoaderProvider.classLoader
+        val typeName = MethodCondition::class.java.name
+        try {
+            ClassLoaderProvider.classLoader = object : ClassLoader(null) {
+                override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
+            }
+            assertEquals(listOf("equals"), Any::class.resolve().method {
+                name = "equals"; parametersNot(typeName)
+            }.map { it.self.name })
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** Provider linkage and security failures are preserved instead of triggering another loader. */
+    @Test
+    fun providerFailuresDoNotFallBack() {
+        val previous = ClassLoaderProvider.classLoader
+        val typeName = MethodCondition::class.java.name
+        try {
+            listOf(LinkageError("broken type"), SecurityException("blocked type")).forEach { failure ->
+                ClassLoaderProvider.classLoader = object : ClassLoader(null) {
+                    override fun loadClass(name: String, resolve: Boolean): Class<*> = throw failure
+                }
+                listOf(typeName, "[L$typeName;", "[[L$typeName;").forEach { conditionType ->
+                    val thrown = assertThrows(failure.javaClass) {
+                        Any::class.resolve().method { name = "equals"; parametersNot(conditionType) }
+                    }
+                    assertSame(failure, thrown)
+                    assertEquals(emptyList<String>(), Any::class.resolve().optional(silent = true).method {
+                        name = "equals"; parametersNot(conditionType)
+                    }.map { it.self.name })
+                }
+            }
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** Missing types remain nonmatching in positive and negative optional system class conditions. */
+    @Test
+    fun missingSystemClassConditionsFailClosed() {
+        val scope = Any::class.resolve().optional(silent = true)
+
+        assertEquals(emptyList<String>(), scope.method { name = "equals"; parameters("com.example.Missing") }.map { it.self.name })
+        assertEquals(emptyList<String>(), scope.method { name = "equals"; parametersNot("com.example.Missing") }.map { it.self.name })
+    }
+
+    /** Reference and primitive array names retain their dimensions and component identities. */
+    @Test
+    fun arrayTypeNamesPreserveComponents() {
+        val loader = isolatedLoader()
+        val declaringClass = loader.loadClass(TypeConditionFixtures::class.java.name)
+        val tokenArray = loader.loadClass(TypeConditionFixtures::class.java.name).getDeclaredMethod(
+            "loaderArrays", ArrayClass(ArrayClass(loader.loadClass(TypeConditionFixtures.LoaderToken::class.java.name)))
+        ).returnType
+        val previous = ClassLoaderProvider.classLoader
+        try {
+            ClassLoaderProvider.classLoader = TypeConditionFixtures::class.java.classLoader
+            val method = declaringClass.resolve().firstMethod {
+                name = "loaderArrays"; parameters(tokenArray.name); returnType(tokenArray.name)
+            }
+            assertEquals(tokenArray, method.self.returnType)
+            assertEquals(listOf("primitiveArrays"), resolver.method {
+                name = "primitiveArrays"; parameters("[[I"); returnType("[[I")
+            }.map { it.self.name })
+            ClassLoaderProvider.classLoader = object : ClassLoader(null) {
+                override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
+            }
+            assertEquals(listOf("equals"), Any::class.resolve().method {
+                name = "equals"; parametersNot("[[L${MethodCondition::class.java.name};")
+            }.map { it.self.name })
+        } finally {
+            ClassLoaderProvider.classLoader = previous
+        }
+    }
+
+    /** Invalid array descriptors remain missing types rather than resolving their apparent components. */
+    @Test
+    fun invalidArrayDescriptorsAreRejected() {
+        val invalid = listOf("[Ljava.lang.String", "[L;", "[Ljava/lang/String;", "[Ljava.lang.String;;", "[V", "[".repeat(256) + "Ljava.lang.String;")
+
+        invalid.forEach { typeName ->
+            assertThrows(ClassNotFoundException::class.java) {
+                resolver.method { name = "plain"; parameters(typeName) }
+            }
+            assertEquals(emptyList<String>(), TypeConditionFixtures::class.resolve().optional(silent = true).method {
+                name = "plain"; parametersNot(typeName)
+            }.map { it.self.name })
+        }
+    }
+
+    private fun isolatedLoader(): ClassLoader {
+        val classesPath = TypeConditionFixtures::class.java.protectionDomain.codeSource.location
+        return URLClassLoader(arrayOf(classesPath), null)
     }
 
     private object NumberBoundTypeVarMatcher : TypeMatcher {
