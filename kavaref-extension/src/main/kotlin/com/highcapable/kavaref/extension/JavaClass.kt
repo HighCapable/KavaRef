@@ -756,38 +756,6 @@ val <T : Any> Class<T>.isStatic get() = Modifier.isStatic(modifiers)
 val <T : Any> Class<T>.isFinal get() = Modifier.isFinal(modifiers)
 
 /**
- * Checks if the [Class] is synchronized.
- * @see Modifier.isSynchronized
- * @receiver the [Class] to be checked.
- * @return `true` if the [Class] is synchronized, `false` otherwise.
- */
-val <T : Any> Class<T>.isSynchronized get() = Modifier.isSynchronized(modifiers)
-
-/**
- * Checks if the [Class] is volatile.
- * @see Modifier.isVolatile
- * @receiver the [Class] to be checked.
- * @return `true` if the [Class] is volatile, `false` otherwise.
- */
-val <T : Any> Class<T>.isVolatile get() = Modifier.isVolatile(modifiers)
-
-/**
- * Checks if the [Class] is transient.
- * @see Modifier.isTransient
- * @receiver the [Class] to be checked.
- * @return `true` if the [Class] is transient, `false` otherwise.
- */
-val <T : Any> Class<T>.isTransient get() = Modifier.isTransient(modifiers)
-
-/**
- * Checks if the [Class] is native.
- * @see Modifier.isNative
- * @receiver the [Class] to be checked.
- * @return `true` if the [Class] is native, `false` otherwise.
- */
-val <T : Any> Class<T>.isNative get() = Modifier.isNative(modifiers)
-
-/**
  * Checks if the [Class] is abstract.
  * @see Modifier.isAbstract
  * @receiver the [Class] to be checked.
@@ -795,12 +763,58 @@ val <T : Any> Class<T>.isNative get() = Modifier.isNative(modifiers)
  */
 val <T : Any> Class<T>.isAbstract get() = Modifier.isAbstract(modifiers)
 
+// endregion
+
+// region Deprecated properties for backward compatibility
+
+/**
+ * Checks if the [Class] is synchronized.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
+ */
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val <T : Any> Class<T>.isSynchronized get() = false
+
+/**
+ * Checks if the [Class] is volatile.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
+ */
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val <T : Any> Class<T>.isVolatile get() = false
+
+/**
+ * Checks if the [Class] is transient.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
+ */
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val <T : Any> Class<T>.isTransient get() = false
+
+/**
+ * Checks if the [Class] is native.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
+ */
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val <T : Any> Class<T>.isNative get() = false
+
 /**
  * Checks if the [Class] is strict.
- * @see Modifier.isStrict
- * @receiver the [Class] to be checked.
- * @return `true` if the [Class] is strict, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val <T : Any> Class<T>.isStrict get() = Modifier.isStrict(modifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val <T : Any> Class<T>.isStrict get() = false
 
 // endregion

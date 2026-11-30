@@ -89,77 +89,179 @@ val Member.isPrivate get() = Modifier.isPrivate(sourceModifiers)
  */
 val Member.isProtected get() = Modifier.isProtected(sourceModifiers)
 
+// endregion
+
+// region Field extension properties for checking modifiers
+
+/**
+ * Checks if the [Field] is static.
+ * @see Modifier.isStatic
+ * @receiver the [Field] to be checked.
+ * @return [Boolean]
+ */
+val Field.isStatic get() = Modifier.isStatic(modifiers)
+
+/**
+ * Checks if the [Field] is final.
+ * @see Modifier.isFinal
+ * @receiver the [Field] to be checked.
+ * @return [Boolean]
+ */
+val Field.isFinal get() = Modifier.isFinal(modifiers)
+
+/**
+ * Checks if the [Field] is volatile.
+ * @see Modifier.isVolatile
+ * @receiver the [Field] to be checked.
+ * @return [Boolean]
+ */
+val Field.isVolatile get() = Modifier.isVolatile(modifiers)
+
+/**
+ * Checks if the [Field] is transient.
+ * @see Modifier.isTransient
+ * @receiver the [Field] to be checked.
+ * @return [Boolean]
+ */
+val Field.isTransient get() = Modifier.isTransient(modifiers)
+
+// endregion
+
+// region Method extension properties for checking modifiers
+
+/**
+ * Checks if the [Method] is static.
+ * @see Modifier.isStatic
+ * @receiver the [Method] to be checked.
+ * @return [Boolean]
+ */
+val Method.isStatic get() = Modifier.isStatic(modifiers)
+
+/**
+ * Checks if the [Method] is final.
+ * @see Modifier.isFinal
+ * @receiver the [Method] to be checked.
+ * @return [Boolean]
+ */
+val Method.isFinal get() = Modifier.isFinal(modifiers)
+
+/**
+ * Checks if the [Method] is synchronized.
+ * @see Modifier.isSynchronized
+ * @receiver the [Method] to be checked.
+ * @return [Boolean]
+ */
+val Method.isSynchronized get() = Modifier.isSynchronized(modifiers)
+
+/**
+ * Checks if the [Method] is native.
+ * @see Modifier.isNative
+ * @receiver the [Method] to be checked.
+ * @return [Boolean]
+ */
+val Method.isNative get() = Modifier.isNative(modifiers)
+
+/**
+ * Checks if the [Method] is abstract.
+ * @see Modifier.isAbstract
+ * @receiver the [Method] to be checked.
+ * @return [Boolean]
+ */
+val Method.isAbstract get() = Modifier.isAbstract(modifiers)
+
+// endregion
+
+// region Deprecated properties for backward compatibility
+
 /**
  * Checks if the [Member] is static.
- * @see Modifier.isStatic
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is static, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isStatic get() = Modifier.isStatic(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isStatic get() = false
 
 /**
  * Checks if the [Member] is final.
- * @see Modifier.isFinal
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is final, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isFinal get() = Modifier.isFinal(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isFinal get() = false
 
 /**
  * Checks if the [Member] is synchronized.
- * @see Modifier.isSynchronized
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is synchronized, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isSynchronized get() = Modifier.isSynchronized(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isSynchronized get() = false
 
 /**
  * Checks if the [Member] is volatile.
- * @see Modifier.isVolatile
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is volatile, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isVolatile get() = Modifier.isVolatile(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isVolatile get() = false
 
 /**
  * Checks if the [Member] is transient.
- * @see Modifier.isTransient
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is transient, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isTransient get() = Modifier.isTransient(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isTransient get() = false
 
 /**
  * Checks if the [Member] is native.
- * @see Modifier.isNative
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is native, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isNative get() = Modifier.isNative(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isNative get() = false
 
 /**
  * Checks if the [Member] is an interface.
- * @see Modifier.isInterface
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is an interface, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isInterface get() = Modifier.isInterface(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isInterface get() = false
 
 /**
  * Checks if the [Member] is abstract.
- * @see Modifier.isAbstract
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is abstract, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isAbstract get() = Modifier.isAbstract(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isAbstract get() = false
 
 /**
  * Checks if the [Member] is strict.
- * @see Modifier.isStrict
- * @receiver the [Member] to be checked.
- * @return `true` if the [Member] is strict, `false` otherwise.
+ *
+ * - This property is deprecated and no longer has any effect.
+ * @return [Boolean]
  */
-val Member.isStrict get() = Modifier.isStrict(sourceModifiers)
+@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
+@Deprecated(message = "This property no longer has any effect.")
+val Member.isStrict get() = false
 
 // endregion
 
