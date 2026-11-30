@@ -24,6 +24,7 @@
 
 package com.highcapable.kavaref.extension
 
+import com.highcapable.kavaref.extension.InstanceCreator.constructorsCache
 import java.lang.ref.WeakReference
 import java.lang.reflect.Constructor
 import java.lang.reflect.Modifier
@@ -226,7 +227,8 @@ class VariousClass(vararg names: String) {
     /**
      * Loads the first class that matches the given names using the specified [ClassLoader].
      *
-     * If no class is found, it returns null.
+     * - Note: If no class can be loaded, it returns null.
+     *   A loading or initialization failure skips the current candidate and tries the next name.
      * @see load
      * @param loader the [ClassLoader] to load the class, default is [ClassLoaderProvider.classLoader],
      * if it is also null, the [ClassLoader] that loaded KavaRef will be used.
@@ -234,8 +236,8 @@ class VariousClass(vararg names: String) {
      * @return [Class] or null if no class is found.
      */
     @JvmOverloads
-    fun loadOrNull(loader: ClassLoader? = null, initialize: Boolean = false): Class<Any>? =
-        classNames.firstOrNull { it.toClassOrNull(loader) != null }?.toClass(loader, initialize)
+    fun loadOrNull(loader: ClassLoader? = null, initialize: Boolean = false) =
+        classNames.firstNotNullOfOrNull { it.toClassOrNull(loader, initialize) }
 
     /**
      * Loads the first class that matches the given names using the specified [ClassLoader] and casts it to [Class]<[T]>.
