@@ -33,17 +33,28 @@ import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.highcapable.kavaref.android.lint.DeclaredSymbol
 import com.highcapable.kavaref.android.lint.detector.extension.buildReplaceFix
+import com.highcapable.kavaref.android.lint.detector.extension.unwrapParentheses
+import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiClassObjectAccessExpression
 import com.intellij.psi.PsiClassType
 import com.intellij.psi.PsiField
+import com.intellij.psi.PsiLocalVariable
 import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiParameter
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.uast.UBinaryExpression
 import org.jetbrains.uast.UBlockExpression
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UClassLiteralExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULambdaExpression
+import org.jetbrains.uast.ULiteralExpression
 import org.jetbrains.uast.UParenthesizedExpression
 import org.jetbrains.uast.UQualifiedReferenceExpression
+import org.jetbrains.uast.UResolvable
 import org.jetbrains.uast.UReturnExpression
 import org.jetbrains.uast.USimpleNameReferenceExpression
 import org.jetbrains.uast.UThisExpression
@@ -185,7 +196,7 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
 
             val reportNode = node.reportNode()
             val location = context.getLocation(reportNode)
-            val lintFix = reportNode.takeIf { it.isStatement() }?.statementLocation()?.let { buildDeleteFix(it) }
+            val lintFix = reportNode.takeIf { it.isStatement() && it.isSafeToDelete() }?.statementLocation()?.let { buildDeleteFix(it) }
 
             context.report(
                 UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE, reportNode, location,
@@ -241,7 +252,7 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
 
             val reportNode = node.reportNode()
             val location = context.getLocation(reportNode)
-            val lintFix = reportNode.takeIf { it.isStatement() }?.statementLocation()?.let { buildDeleteFix(it) }
+            val lintFix = reportNode.takeIf { it.isStatement() && it.isSafeToDelete() }?.statementLocation()?.let { buildDeleteFix(it) }
 
             context.report(
                 UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE, reportNode, location,
@@ -330,6 +341,7 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             .build()
 
         private fun UCallExpression.deleteCallLocation(callLocation: Location): Location? {
+            if (valueArguments.any { !it.isSafeToDelete() }) return null
             val contents = context.getContents() ?: return null
             val callStart = callLocation.start?.offset ?: return null
             val callEnd = callLocation.end?.offset ?: return null
@@ -338,6 +350,8 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             if (receiver != null) {
                 val expression = (uastParent as? UQualifiedReferenceExpression)?.takeIf { it.selector == this } ?: this
                 if (expression.isStatement() && receiver.isPureReference()) return expression.statementLocation()
+                if (expression.isStatement() && receiver.unwrapParentheses() !is UCallExpression &&
+                    (receiver.unwrapParentheses() as? UQualifiedReferenceExpression)?.selector !is UCallExpression) return null
                 // Deletes the dot and the call after the receiver, such as ".call()" in "a.call().b()".
                 val receiverEnd = receiver.sourcePsi?.textRange?.endOffset ?: return null
                 return Location.create(context.file, contents, receiverEnd, callEnd)
@@ -379,9 +393,37 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             return parent is UBlockExpression
         }
 
-        private fun UExpression.isPureReference(): Boolean = when (this) {
-            is USimpleNameReferenceExpression, is UThisExpression -> true
-            is UQualifiedReferenceExpression -> receiver.isPureReference() && selector is USimpleNameReferenceExpression
+        private fun UExpression.isPureReference(): Boolean {
+            val expression = unwrapParentheses()
+            if (expression is UThisExpression) return true
+            if (expression !is USimpleNameReferenceExpression) return false
+            val source = expression.sourcePsi as? KtNameReferenceExpression
+            if (source != null) return when (val declaration = source.references.firstNotNullOfOrNull { it.resolve() }) {
+                is KtParameter -> !declaration.hasValOrVar()
+                is KtProperty -> declaration.isLocal && !declaration.hasDelegate() && declaration.getter == null && declaration.initializer != null
+                else -> false
+            }
+            return expression.resolve().let { it is PsiParameter || it is PsiLocalVariable }
+        }
+
+        private fun UClassLiteralExpression.hasTypeReceiver(): Boolean =
+            sourcePsi is PsiClassObjectAccessExpression || (expression as? UResolvable)?.resolve() is PsiClass
+
+        private fun UElement.isSafeToDelete(): Boolean = when (this) {
+            is UParenthesizedExpression -> expression.isSafeToDelete()
+            is ULiteralExpression, is UThisExpression -> true
+            is UClassLiteralExpression -> hasTypeReceiver()
+            is USimpleNameReferenceExpression -> isPureReference() || resolve()?.isExecutableConditionProperty() == true
+            is UQualifiedReferenceExpression -> receiver.isSafeToDelete() && when (val selected = selector) {
+                is USimpleNameReferenceExpression -> selected.resolve()?.isExecutableConditionProperty() == true ||
+                    (receiver is UClassLiteralExpression && selected.identifier == "java")
+                is UCallExpression -> selected.valueArguments.all { it.isSafeToDelete() } &&
+                    (selected.methodName in ANDROID_UNSUPPORTED_ANNOTATED_CONDITION_GETTERS ||
+                        selected.methodName in setOf("add", "clear", "remove", "addAll", "removeAll", "retainAll"))
+                else -> false
+            }
+            is UBinaryExpression -> ((leftOperand as? UQualifiedReferenceExpression)?.selector as? UResolvable)
+                ?.resolve()?.isExecutableConditionProperty() == true && leftOperand.isSafeToDelete() && rightOperand.isSafeToDelete()
             else -> false
         }
 

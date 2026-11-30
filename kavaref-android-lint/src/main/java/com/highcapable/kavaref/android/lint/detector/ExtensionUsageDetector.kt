@@ -152,7 +152,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         private const val TO_CLASS_OR_NULL_IMPORT = "$EXTENSION_PACKAGE_NAME.$TO_CLASS_OR_NULL"
         private const val IS_SUBCLASS_OF_IMPORT = "$EXTENSION_PACKAGE_NAME.$IS_SUBCLASS_OF"
         private const val IS_NOT_SUBCLASS_OF_IMPORT = "$EXTENSION_PACKAGE_NAME.$IS_NOT_SUBCLASS_OF"
-        private const val GENERIC_SUPERCLASS_TYPE_ARGUMENTS_IMPORT = "$EXTENSION_PACKAGE_NAME.$GENERIC_SUPERCLASS_TYPE_ARGUMENTS"
         private const val HAS_INTERFACES_IMPORT = "$EXTENSION_PACKAGE_NAME.$HAS_INTERFACES"
         private const val MAKE_ACCESSIBLE_IMPORT = "$EXTENSION_PACKAGE_NAME.$MAKE_ACCESSIBLE"
 
@@ -204,7 +203,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 !Some::class.java.interfaces.isEmpty()
                 Some::class.java.interfaces.size > 0
                 Some::class.java.interfaces.isEmpty()
-                (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments
                 Modifier.isPublic(member.modifiers)
                 member.isAccessible = true
 
@@ -221,7 +219,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 Some::class.java.hasInterfaces
                 Some::class.java.hasInterfaces
                 !Some::class.java.hasInterfaces
-                javaClass.genericSuperclassTypeArguments()
                 member.isPublic
                 member.makeAccessible()
                 ```
@@ -502,8 +499,10 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
             issue = ISSUE,
             scope = target,
             location = context.getLocation(target),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with 'isSubclassOf'", replacement, IS_SUBCLASS_OF_IMPORT)
+            message = if (assignableFromFixIsSafe()) "Can be replaced with `$replacement`" else "Consider using `Class.$IS_SUBCLASS_OF()`",
+            quickfixData = if (assignableFromFixIsSafe())
+                buildReplaceFix("Replace with 'isSubclassOf'", replacement, IS_SUBCLASS_OF_IMPORT)
+            else null
         )
     }
 
@@ -517,9 +516,19 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
             issue = ISSUE,
             scope = this,
             location = context.getLocation(this),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with 'isNotSubclassOf'", replacement, IS_NOT_SUBCLASS_OF_IMPORT)
+            message = if (call.assignableFromFixIsSafe()) "Can be replaced with `$replacement`" else "Consider using `Class.$IS_NOT_SUBCLASS_OF()`",
+            quickfixData = if (call.assignableFromFixIsSafe())
+                buildReplaceFix("Replace with 'isNotSubclassOf'", replacement, IS_NOT_SUBCLASS_OF_IMPORT)
+            else null
         )
+    }
+
+    private fun UCallExpression.assignableFromFixIsSafe(): Boolean {
+        val qualified = uastParent as? UQualifiedReferenceExpression ?: return false
+        // The infix form reverses the operands, so only reorder non-throwing stable reads.
+        return listOf(qualified.receiver, valueArguments.single()).all {
+            it.isStableClassLoadingArgument() && it.isDefinitelyNonNull()
+        }
     }
 
     private fun UCallExpression.assignableFromTarget(context: JavaContext): Triple<UQualifiedReferenceExpression, String, String>? {
@@ -621,7 +630,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     private fun UBinaryExpression.reportIsAccessible(context: JavaContext) {
         if (operator != UastBinaryOperator.ASSIGN) return
         if ((rightOperand as? ULiteralExpression)?.value != true) return
-        val makeAccessible = leftOperand.makeAccessibleReplacement(context) ?: return
+        val makeAccessible = leftOperand.unwrapParentheses().makeAccessibleReplacement(context) ?: return
         // An assignment has no value, keep the result of the lambda as Unit if it may be used.
         val isUsedResult = resultOfLambda()?.isPassedAsUnitFunction(context) == false
         val replacement = if (isUsedResult) "$makeAccessible.let {}" else makeAccessible
@@ -685,16 +694,11 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         if (!selector.isMethodOf(context, JAVA_REFLECT_PARAMETERIZED_TYPE_CLASS, JAVA_PARAMETERIZED_TYPE_GET_ACTUAL_TYPE_ARGUMENTS)) return
         val genericSuperclass = receiver.parameterizedTypeCastOperand()?.unwrapParentheses() as? UQualifiedReferenceExpression ?: return
         if (!genericSuperclass.selector.isMethodOf(context, JAVA_CLASS, JAVA_CLASS_GET_GENERIC_SUPERCLASS)) return
-        val replacement = wrapForParent("${genericSuperclass.receiver.operandText()}.$GENERIC_SUPERCLASS_TYPE_ARGUMENTS()")
-
         context.report(
             issue = ISSUE,
             scope = this,
             location = context.getLocation(this),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix(
-                "Replace with '$GENERIC_SUPERCLASS_TYPE_ARGUMENTS'", replacement, GENERIC_SUPERCLASS_TYPE_ARGUMENTS_IMPORT
-            )
+            message = "Consider using `Class.$GENERIC_SUPERCLASS_TYPE_ARGUMENTS()`"
         )
     }
 

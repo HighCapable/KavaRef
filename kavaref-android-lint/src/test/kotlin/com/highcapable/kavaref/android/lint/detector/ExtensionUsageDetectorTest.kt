@@ -40,23 +40,26 @@ class ExtensionUsageDetectorTest {
             import java.lang.reflect.Field
             import java.lang.reflect.Member
             import java.lang.reflect.Method
+            import java.lang.reflect.Type
 
             abstract class TypeRef<T>
 
             fun ArrayClass(type: Class<*>): Class<Any> = error("stub")
             fun String.toClass(loader: ClassLoader? = null, initialize: Boolean = false): Class<Any> = error("stub")
+            @JvmName("toClassTyped")
             fun <T : Any> String.toClass(loader: ClassLoader? = null, initialize: Boolean = false): Class<T> = error("stub")
             fun String.toClassOrNull(loader: ClassLoader? = null, initialize: Boolean = false): Class<Any>? = null
+            @JvmName("toClassOrNullTyped")
             fun <T : Any> String.toClassOrNull(loader: ClassLoader? = null, initialize: Boolean = false): Class<T>? = null
             inline fun <reified T : Any> classOf(primitiveType: Boolean = true): Class<T> = error("stub")
-            infix fun <T : Any> Class<T>.isSubclassOf(superclass: Class<*>): Boolean = false
-            infix fun <T : Any> Class<T>.isNotSubclassOf(superclass: Class<*>): Boolean = false
-            val <T : Any> Class<T>.isPublic: Boolean get() = false
-            val <T : Any> Class<T>.isPrivate: Boolean get() = false
-            val <T : Any> Class<T>.isProtected: Boolean get() = false
-            val <T : Any> Class<T>.isStatic: Boolean get() = false
-            val <T : Any> Class<T>.isFinal: Boolean get() = false
-            val <T : Any> Class<T>.isAbstract: Boolean get() = false
+            infix fun Class<*>.isSubclassOf(superclass: Class<*>): Boolean = false
+            infix fun Class<*>.isNotSubclassOf(superclass: Class<*>): Boolean = false
+            val Class<*>.isPublic: Boolean get() = false
+            val Class<*>.isPrivate: Boolean get() = false
+            val Class<*>.isProtected: Boolean get() = false
+            val Class<*>.isStatic: Boolean get() = false
+            val Class<*>.isFinal: Boolean get() = false
+            val Class<*>.isAbstract: Boolean get() = false
             val Member.isPublic: Boolean get() = false
             val Member.isPrivate: Boolean get() = false
             val Member.isProtected: Boolean get() = false
@@ -69,6 +72,9 @@ class ExtensionUsageDetectorTest {
             val Method.isSynchronized: Boolean get() = false
             val Method.isNative: Boolean get() = false
             val Method.isAbstract: Boolean get() = false
+            val Class<*>.hasInterfaces: Boolean get() = false
+            fun Class<*>.genericSuperclassTypeArguments(): Array<Type> = emptyArray()
+            fun Member.makeAccessible(): Boolean = false
             """.trimIndent()
         )
     }
@@ -1064,6 +1070,423 @@ class ExtensionUsageDetectorTest {
             ),
             fixedSources
         )
+    }
+
+    private fun checkFixes(before: String, after: String, count: Int) {
+        val fixedSources = mutableListOf<String>()
+        lint()
+            .allowMissingSdk()
+            .files(EXTENSION_STUBS, kotlin(before.trimIndent()))
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(count, Severity.INFORMATIONAL)
+            .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
+                fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
+            }
+        Assert.assertEquals(listOf(after.trimIndent()), fixedSources)
+    }
+
+    /** Class literal fixes distinguish primitive, boxed, aliased and generic class literals. */
+    @Test
+    fun classLiteralFixesPreservePrimitiveAndGenericTypes() {
+        checkFixes(
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.classOf
+
+            typealias Text = String
+            typealias Items<T> = List<T>
+            fun inspect() {
+                Int::class.java
+                Int::class.javaObjectType
+                Int::class.javaPrimitiveType
+                String::class.java
+                String::class.javaObjectType
+                List::class.java
+                Text::class.java
+                Items::class.java
+            }
+            """,
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.classOf
+
+            typealias Text = String
+            typealias Items<T> = List<T>
+            fun inspect() {
+                classOf<Int>()
+                classOf<Int>(primitiveType = false)
+                classOf<Int>()
+                classOf<String>()
+                classOf<String>(primitiveType = false)
+                classOf<List<*>>()
+                classOf<Text>()
+                classOf<Items<*>>()
+            }
+            """,
+            8
+        )
+    }
+
+    /** Boxed Java literals use boxed class lookup rather than primitive lookup. */
+    @Test
+    fun boxedClassLiteralFixesPreserveWrapperIdentity() {
+        checkFixes(
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.classOf
+
+            fun inspect() {
+                java.lang.Integer::class.java
+                java.lang.Integer::class.javaObjectType
+                java.lang.Integer::class.javaPrimitiveType
+            }
+            """,
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.classOf
+
+            fun inspect() {
+                classOf<Integer>(primitiveType = false)
+                classOf<Integer>(primitiveType = false)
+                classOf<Integer>()
+            }
+            """,
+            3
+        )
+    }
+
+    /** Runtime class receivers and nullable primitive class results are not replaced with fixed class literals. */
+    @Test
+    fun runtimeClassLiteralsAreNotReported() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    class Owner {
+                        fun inspect(value: Any) {
+                            value::class.java
+                            this::class.java
+                            value::class.javaObjectType
+                            String::class.javaPrimitiveType
+                            make()::class.java
+                        }
+                        fun make(): Any = this
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Interface checks have equivalent fixes for emptiness, negation and zero-size comparisons. */
+    @Test
+    fun interfacePresenceChecksHaveApplicableFixes() {
+        checkFixes(
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.hasInterfaces
+
+            fun inspect(type: Class<*>) {
+                type.interfaces.isNotEmpty()
+                type.interfaces.isEmpty()
+                !type.interfaces.isEmpty()
+                type.interfaces.size > 0
+                type.interfaces.size != 0
+                type.interfaces.size == 0
+                type.interfaces.isEmpty().toString()
+            }
+            """,
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.hasInterfaces
+
+            fun inspect(type: Class<*>) {
+                type.hasInterfaces
+                !type.hasInterfaces
+                type.hasInterfaces
+                type.hasInterfaces
+                type.hasInterfaces
+                !type.hasInterfaces
+                (!type.hasInterfaces).toString()
+            }
+            """,
+            7
+        )
+    }
+
+    /** Interface suggestions ignore comparisons and collections that do not mean interface presence. */
+    @Test
+    fun unrelatedInterfaceChecksAreNotReported() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    class Other(val interfaces: Array<Class<*>>)
+                    fun inspect(type: Class<*>, other: Other) {
+                        type.interfaces.size > 1
+                        type.interfaces.size < 0
+                        type.interfaces.size >= 0
+                        other.interfaces.isNotEmpty()
+                        val empty = other.interfaces.size == 0
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Accessible member assignments preserve Unit results in value-producing lambdas. */
+    @Test
+    fun accessibleAssignmentsKeepLambdaResultTypes() {
+        checkFixes(
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.makeAccessible
+            import java.lang.reflect.Method
+
+            fun consume(block: () -> Unit) = block()
+            fun inspect(method: Method) {
+                method.isAccessible = true
+                method.apply { isAccessible = true }
+                consume { method.isAccessible = true }
+                val result = run { method.isAccessible = true }
+            }
+            """,
+            """
+            package test.pkg
+
+            import com.highcapable.kavaref.extension.makeAccessible
+            import java.lang.reflect.Method
+
+            fun consume(block: () -> Unit) = block()
+            fun inspect(method: Method) {
+                method.makeAccessible()
+                method.apply { makeAccessible() }
+                consume { method.makeAccessible() }
+                val result = run { method.makeAccessible().let {} }
+            }
+            """,
+            4
+        )
+    }
+
+    /** Accessibility suggestions skip false, computed values and receivers without Member extensions. */
+    @Test
+    fun unsupportedAccessibleAssignmentsAreNotReported() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.AccessibleObject
+                    import java.lang.reflect.Method
+
+                    class Other(var isAccessible: Boolean)
+                    fun inspect(method: Method, accessible: AccessibleObject, other: Other, flag: Boolean) {
+                        method.isAccessible = false
+                        method.isAccessible = flag
+                        accessible.isAccessible = true
+                        other.isAccessible = true
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Extension suggestions require the library marker and only apply to Kotlin outside the extension package. */
+    @Test
+    fun extensionSuggestionsRespectLanguageAndLibraryBoundaries() {
+        lint()
+            .allowMissingSdk()
+            .files(kotlin("package test.pkg\nfun inspect(name: String) = Class.forName(name)"))
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                java(
+                    """
+                    package test.pkg;
+                    public class JavaCalls {
+                        public Class<?> inspect(String name) throws Exception { return Class.forName(name); }
+                    }
+                    """.trimIndent()
+                ),
+                kotlin(
+                    """
+                    package com.highcapable.kavaref.extension
+                    fun inspect(name: String) = Class.forName(name)
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Array suggestions skip nonzero dimensions, array instances and unrelated newInstance methods. */
+    @Test
+    fun arrayClassSuggestionsSkipUnsupportedShapes() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Array
+
+                    object Other { fun newInstance(type: Class<*>, size: Int): Any = error("unused") }
+                    fun inspect(type: Class<*>, size: Int) {
+                        Array.newInstance(type, 1).javaClass
+                        Array.newInstance(type, size).javaClass
+                        Array.newInstance(type, 0, 0).javaClass
+                        Array.newInstance(type, 0)
+                        Other.newInstance(type, 0).javaClass
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Assignability suggestions skip nullable operands, safe calls and unrelated methods. */
+    @Test
+    fun assignabilitySuggestionsSkipUnsupportedReceivers() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    class Other { fun isAssignableFrom(type: Class<*>): Boolean = false }
+                    fun inspect(type: Class<*>?, candidate: Class<*>?, nonNull: Class<*>, other: Other) {
+                        type?.isAssignableFrom(nonNull)
+                        nonNull.isAssignableFrom(candidate)
+                        other.isAssignableFrom(nonNull)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Generic superclass argument hints keep the original cast failure behavior without automatic replacement. */
+    @Test
+    fun genericSuperclassArgumentsIntroduceExtensionWithoutFix() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.ParameterizedType
+
+                    fun inspect(type: Class<*>) = (type.genericSuperclass as ParameterizedType).actualTypeArguments
+                    fun nested(type: Class<*>) = (type.genericSuperclass as ParameterizedType).actualTypeArguments.size
+                    fun safe(type: Class<*>) = (type.genericSuperclass as? ParameterizedType)?.actualTypeArguments
+                    fun unrelated(type: ParameterizedType) = type.actualTypeArguments
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(2, Severity.INFORMATIONAL)
+            .expectContains("Consider using Class.genericSuperclassTypeArguments()")
+            .expectFixDiffs("")
+    }
+
+    /** Computed assignability operands are not reordered by automatic fixes. */
+    @Test
+    fun assignabilityHintsPreserveComputedOperandOrder() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun parent(): Class<*> = error("parent")
+                    fun child(): Class<*> = error("child")
+                    fun inspect() {
+                        parent().isAssignableFrom(child())
+                        !parent().isAssignableFrom(child())
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(2, Severity.INFORMATIONAL)
+            .expectContains("Consider using Class.isSubclassOf()")
+            .expectContains("Consider using Class.isNotSubclassOf()")
+            .expectFixDiffs("")
+    }
+
+    /** Modifier suggestions require real reflection declarations rather than matching member names. */
+    @Test
+    fun modifierSuggestionsIgnoreUnrelatedSymbols() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Modifier
+
+                    class Other(val modifiers: Int)
+                    object Checks { fun isPublic(value: Int): Boolean = false }
+                    fun inspect(type: Class<*>, other: Other) {
+                        Checks.isPublic(type.modifiers)
+                        Modifier.isPublic(other.modifiers)
+                        Modifier.isPublic(1)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
     }
 
     /** Modifier suggestions skip Class interface checks while reporting supported public checks. */
