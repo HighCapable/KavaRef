@@ -61,6 +61,15 @@ object VagueType {
         is KClass<*> -> if (placeholder != VagueType::class)
             placeholder.toString()
         else TAG
+        is Array<*> -> placeholder.map { format(it) }.toString()
+        is BooleanArray -> placeholder.contentToString()
+        is ByteArray -> placeholder.contentToString()
+        is ShortArray -> placeholder.contentToString()
+        is IntArray -> placeholder.contentToString()
+        is LongArray -> placeholder.contentToString()
+        is FloatArray -> placeholder.contentToString()
+        is DoubleArray -> placeholder.contentToString()
+        is CharArray -> placeholder.contentToString()
         is Collection<*> ->
             placeholder.map {
                 if (it != null) format(it) else null
