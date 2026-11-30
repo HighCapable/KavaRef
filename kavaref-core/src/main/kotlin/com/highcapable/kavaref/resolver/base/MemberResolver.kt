@@ -76,7 +76,7 @@ abstract class MemberResolver<M : Member, T : Any, H : MemberResolver.Handler<M>
     @JvmName("requireAccessible")
     internal fun _requireAccessible() {
         require(self.makeAccessible()) {
-            "Failed to make the member \"$this\" accessible. " +
+            "Failed to make the member \"$self\" accessible. " +
                 "Please check if the member is accessible or if the security manager allows it."
         }
     }
