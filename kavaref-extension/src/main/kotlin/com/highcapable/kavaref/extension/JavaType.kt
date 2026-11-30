@@ -79,7 +79,7 @@ fun <T : Any> Type.toClassOrNull() = toClassOrNull() as Class<T>?
  * @receiver the [Type] to be converted.
  * @return [ParameterizedType]
  */
-inline fun <reified T : Type> T.asParameterizedType() = this as ParameterizedType
+fun Type.asParameterizedType() = this as ParameterizedType
 
 /**
  * Safely converts [Type] to [ParameterizedType] or returns null if it fails.
@@ -87,7 +87,7 @@ inline fun <reified T : Type> T.asParameterizedType() = this as ParameterizedTyp
  * @receiver the [Type] to be converted.
  * @return [ParameterizedType] or null.
  */
-inline fun <reified T : Type> T.asParameterizedTypeOrNull() = this as? ParameterizedType?
+fun Type.asParameterizedTypeOrNull() = this as? ParameterizedType
 
 /**
  * Gets the type arguments of the superclass of this [Class] or returns an empty array if it fails.
