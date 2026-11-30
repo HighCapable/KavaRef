@@ -25,11 +25,13 @@ package com.highcapable.kavaref.demo.android
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
+import com.highcapable.kavaref.extension.ArrayClass
 import com.highcapable.kavaref.extension.makeAccessible
 import com.highcapable.kavaref.resolver.ConstructorResolver
 import com.highcapable.kavaref.resolver.FieldResolver
 import com.highcapable.kavaref.resolver.MethodResolver
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +71,48 @@ class ResolverInstrumentedTest {
         val constructor = resolver.firstConstructor { emptyParameters() }
         assertEquals(ResolverFixtures::class.java, TypedCreator<Any>().createAsType(constructor).javaClass)
         assertEquals(ResolverFixtures::class.java, TypedCreator<Any>().createAsTypeQuietly(constructor)?.javaClass)
+    }
+
+    /** Array class overloads preserve reference, primitive and nested component types. */
+    @Test
+    fun arrayClassMatchesRuntimeArrayClasses() {
+        assertEquals(arrayOf("value").javaClass, ArrayClass(String::class.java))
+        assertEquals(arrayOf("value").javaClass, ArrayClass(String::class))
+        assertEquals(arrayOf("value").javaClass, ArrayClass("java.lang.String", String::class.java.classLoader))
+        assertEquals(intArrayOf(1).javaClass, ArrayClass(Int::class.java))
+        assertEquals(intArrayOf(1).javaClass, ArrayClass(Int::class))
+        assertEquals(arrayOf(intArrayOf(1)).javaClass, ArrayClass(ArrayClass(Int::class)))
+        assertEquals(arrayOf(arrayOf("value")).javaClass, ArrayClass("[Ljava.lang.String;"))
+    }
+
+    /** Resolvers created from array classes can bind real arrays and invoke inherited methods. */
+    @Test
+    fun arrayClassResolversBindArrayInstances() {
+        val values = arrayOf("value")
+        val numbers = intArrayOf(1)
+        val nested = arrayOf(intArrayOf(1))
+        val referenceResolver = ArrayClass(String::class).resolve().firstMethod {
+            name = "equals"; parameters(Any::class); superclass()
+        }.of(values)
+        val primitiveResolver = ArrayClass(Int::class.java).resolve().firstMethod {
+            name = "equals"; parameters(Any::class); superclass()
+        }.of(numbers)
+        val nestedResolver = ArrayClass(ArrayClass(Int::class)).resolve().firstMethod {
+            name = "equals"; parameters(Any::class); superclass()
+        }.of(nested)
+
+        assertEquals(true, referenceResolver.invoke<Boolean>(values))
+        assertEquals(false, referenceResolver.invoke<Boolean>(arrayOf("value")))
+        assertEquals(true, primitiveResolver.invoke<Boolean>(numbers))
+        assertEquals(false, primitiveResolver.invoke<Boolean>(intArrayOf(1)))
+        assertEquals(true, nestedResolver.invoke<Boolean>(nested))
+    }
+
+    /** Array classes reject void components and propagate missing component class failures. */
+    @Test
+    fun arrayClassRejectsInvalidComponents() {
+        assertThrows(IllegalArgumentException::class.java) { ArrayClass(Void.TYPE) }
+        assertThrows(ClassNotFoundException::class.java) { ArrayClass("com.example.Missing") }
     }
 
     /** Calls the typed functions with a type parameter of the class, which cannot be reified. */

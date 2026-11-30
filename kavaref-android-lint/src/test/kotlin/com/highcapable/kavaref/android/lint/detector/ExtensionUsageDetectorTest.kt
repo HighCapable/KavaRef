@@ -36,7 +36,7 @@ class ExtensionUsageDetectorTest {
 
             abstract class TypeRef<T>
 
-            fun ArrayClass(type: Class<*>): Class<*> = error("stub")
+            fun ArrayClass(type: Class<*>): Class<Any> = error("stub")
             fun String.toClass(loader: ClassLoader? = null, initialize: Boolean = false): Class<Any> = error("stub")
             fun <T : Any> String.toClass(loader: ClassLoader? = null, initialize: Boolean = false): Class<T> = error("stub")
             fun String.toClassOrNull(loader: ClassLoader? = null, initialize: Boolean = false): Class<Any>? = null
@@ -122,10 +122,60 @@ class ExtensionUsageDetectorTest {
                 src/test/pkg/Anchor.kt:10: Hint: Can be replaced with name.toClass(this::class.java.classLoader, false) [ReplaceWithKavaRefExtension]
                         val withLoader = Class.forName(name, false, this::class.java.classLoader)
                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/Anchor.kt:11: Hint: Can be replaced with ArrayClass(this::class.java) as Class<Any> [ReplaceWithKavaRefExtension]
+                src/test/pkg/Anchor.kt:11: Hint: Can be replaced with ArrayClass(this::class.java) [ReplaceWithKavaRefExtension]
                         val arrayType = Array.newInstance(this::class.java, 0).javaClass
                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 0 errors, 0 warnings, 4 hints
+                """.trimIndent()
+            )
+    }
+
+    /** Array class fixes preserve inferred and explicit return types without extra casts. */
+    @Test
+    fun arrayClassFixesPreserveExpressionTypes() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Array
+
+                    fun inferred(type: Class<*>) = Array.newInstance(type, 0).javaClass
+                    fun explicit(type: Class<*>): Class<Any> = Array.newInstance(type, 0).javaClass
+                    fun nonEmpty(type: Class<*>) = Array.newInstance(type, 1).javaClass
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expect(
+                """
+                src/test/pkg/test.kt:5: Hint: Can be replaced with ArrayClass(type) [ReplaceWithKavaRefExtension]
+                fun inferred(type: Class<*>) = Array.newInstance(type, 0).javaClass
+                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                src/test/pkg/test.kt:6: Hint: Can be replaced with ArrayClass(type) [ReplaceWithKavaRefExtension]
+                fun explicit(type: Class<*>): Class<Any> = Array.newInstance(type, 0).javaClass
+                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 0 warnings, 2 hints
+                """.trimIndent()
+            )
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 5: Replace with 'ArrayClass':
+                @@ -2,0 +3 @@
+                +import com.highcapable.kavaref.extension.ArrayClass
+                @@ -5 +6 @@
+                -fun inferred(type: Class<*>) = Array.newInstance(type, 0).javaClass
+                +fun inferred(type: Class<*>) = ArrayClass(type)
+                Fix for src/test/pkg/test.kt line 6: Replace with 'ArrayClass':
+                @@ -2,0 +3 @@
+                +import com.highcapable.kavaref.extension.ArrayClass
+                @@ -6 +7 @@
+                -fun explicit(type: Class<*>): Class<Any> = Array.newInstance(type, 0).javaClass
+                +fun explicit(type: Class<*>): Class<Any> = ArrayClass(type)
                 """.trimIndent()
             )
     }
