@@ -472,7 +472,7 @@ fun String.toClass(loader: ClassLoader? = null, initialize: Boolean = false): Cl
 
 /**
  * Converts [String] class name to [Class] with [ClassLoader], then casts it to [Class]<[T]>.
- * @see Class.toClass
+ * @see String.toClass
  * @see String.toClassOrNull
  * @return [Class]<[T]>
  */
@@ -482,7 +482,7 @@ fun <T : Any> String.toClass(loader: ClassLoader? = null, initialize: Boolean = 
 
 /**
  * Converts [String] class name to [Class] with [ClassLoader].
- * @see String.toClassOrNull
+ * @see String.toClass
  * @receiver the class name to be converted.
  * @param loader [ClassLoader] to load the class, default is [ClassLoaderProvider.classLoader],
  * if it is also null, the [ClassLoader] that loaded `KavaRef` will be used.
@@ -497,7 +497,7 @@ fun String.toClassOrNull(loader: ClassLoader? = null, initialize: Boolean = fals
 
 /**
  * Converts [String] class name to [Class] with [ClassLoader], then casts it to [Class]<[T]>.
- * @see Class.toClass
+ * @see String.toClass
  * @see String.toClassOrNull
  * @return [Class]<[T]> or null if the class is not found.
  */

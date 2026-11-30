@@ -114,8 +114,9 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     }
 
     /**
-     * The configuration of this condition,
-     * which can only be set by the [build] function.
+     * The configuration of this condition.
+     *
+     * A scope assigns it when creating the condition. Manually created conditions receive it through [build].
      */
     @get:JvmSynthetic
     @set:JvmSynthetic
@@ -309,8 +310,9 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     /**
      * Builds the condition with the given [configuration].
      *
-     * - Note: If this condition is not created manually, then you cannot set [configuration] again.
-     * @param configuration the configuration to build the condition with.
+     * - Note: A configuration can only be assigned once. Conditions created by a scope already have one.
+     *   Pass null to use the assigned configuration, or use [copy] to build with another configuration.
+     * @param configuration the configuration to assign, or null to use the assigned configuration.
      * @return [List]<[R]>
      */
     @JvmOverloads
@@ -361,10 +363,9 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     }
 
     /**
-     * Checks if the [configuration] is null and sets it.
-     * If the [configuration] is not null, throw an exception.
+     * Sets the given [configuration] if this condition has no configuration assigned.
      * @param configuration the configuration to set.
-     * @throws IllegalStateException if the [configuration] is not null.
+     * @throws IllegalStateException if this condition already has a configuration assigned.
      */
     protected fun checkAndSetConfiguration(configuration: Configuration<T>) {
         check(this.configuration == null) {

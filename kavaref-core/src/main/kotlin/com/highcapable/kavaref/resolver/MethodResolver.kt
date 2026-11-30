@@ -76,7 +76,7 @@ class MethodResolver<T : Any> internal constructor(
     /**
      * Invokes the method with the given arguments, casts the result to [T] and ignores any exceptions.
      * @see Method.invoke
-     * @see invokeQuietly
+     * @see invoke
      * @return [T] or null.
      */
     @JvmName("invokeQuietlyTyped")
@@ -85,7 +85,7 @@ class MethodResolver<T : Any> internal constructor(
     /**
      * Invokes the method with the given arguments.
      * @see Method.invoke
-     * @see invoke
+     * @see invokeQuietly
      * @return [Any] or null.
      */
     fun invoke(vararg args: Any?): Any? {
