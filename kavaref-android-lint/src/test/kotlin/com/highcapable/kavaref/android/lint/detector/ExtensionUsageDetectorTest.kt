@@ -25,6 +25,8 @@ package com.highcapable.kavaref.android.lint.detector
 
 import com.android.tools.lint.checks.infrastructure.TestFiles.kotlin
 import com.android.tools.lint.checks.infrastructure.TestLintTask.lint
+import com.android.tools.lint.detector.api.Severity
+import org.junit.Assert
 import org.junit.Test
 
 class ExtensionUsageDetectorTest {
@@ -33,6 +35,10 @@ class ExtensionUsageDetectorTest {
         val EXTENSION_STUBS = kotlin(
             """
             package com.highcapable.kavaref.extension
+
+            import java.lang.reflect.Field
+            import java.lang.reflect.Member
+            import java.lang.reflect.Method
 
             abstract class TypeRef<T>
 
@@ -45,6 +51,23 @@ class ExtensionUsageDetectorTest {
             infix fun <T : Any> Class<T>.isSubclassOf(superclass: Class<*>): Boolean = false
             infix fun <T : Any> Class<T>.isNotSubclassOf(superclass: Class<*>): Boolean = false
             val <T : Any> Class<T>.isPublic: Boolean get() = false
+            val <T : Any> Class<T>.isPrivate: Boolean get() = false
+            val <T : Any> Class<T>.isProtected: Boolean get() = false
+            val <T : Any> Class<T>.isStatic: Boolean get() = false
+            val <T : Any> Class<T>.isFinal: Boolean get() = false
+            val <T : Any> Class<T>.isAbstract: Boolean get() = false
+            val Member.isPublic: Boolean get() = false
+            val Member.isPrivate: Boolean get() = false
+            val Member.isProtected: Boolean get() = false
+            val Field.isStatic: Boolean get() = false
+            val Field.isFinal: Boolean get() = false
+            val Field.isVolatile: Boolean get() = false
+            val Field.isTransient: Boolean get() = false
+            val Method.isStatic: Boolean get() = false
+            val Method.isFinal: Boolean get() = false
+            val Method.isSynchronized: Boolean get() = false
+            val Method.isNative: Boolean get() = false
+            val Method.isAbstract: Boolean get() = false
             """.trimIndent()
         )
     }
@@ -266,6 +289,315 @@ class ExtensionUsageDetectorTest {
                 +    val masked = flag and (sub isNotSubclassOf superType)
                 """.trimIndent()
             )
+    }
+
+    /** Raw bridge and varargs bit checks are not replaced for methods, constructors or general members. */
+    @Test
+    fun modifierBitChecksSkipNonFieldMembers() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Constructor
+                    import java.lang.reflect.Member
+                    import java.lang.reflect.Method
+                    import java.lang.reflect.Modifier
+
+                    fun inspect(method: Method, constructor: Constructor<*>, member: Member) {
+                        Modifier.isVolatile(method.modifiers)
+                        Modifier.isTransient(method.modifiers)
+                        Modifier.isVolatile(constructor.modifiers)
+                        Modifier.isTransient(constructor.modifiers)
+                        Modifier.isVolatile(member.modifiers)
+                        Modifier.isTransient(member.modifiers)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Field modifier checks retain equivalent extension suggestions and working fixes. */
+    @Test
+    fun fieldModifierChecksHaveEquivalentFixes() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Field
+                    import java.lang.reflect.Modifier
+
+                    fun inspect(field: Field) {
+                        val volatile = Modifier.isVolatile(field.modifiers)
+                        val transient = Modifier.isTransient(field.modifiers)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expect(
+                """
+                src/test/pkg/test.kt:7: Hint: Can be replaced with field.isVolatile [ReplaceWithKavaRefExtension]
+                    val volatile = Modifier.isVolatile(field.modifiers)
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                src/test/pkg/test.kt:8: Hint: Can be replaced with field.isTransient [ReplaceWithKavaRefExtension]
+                    val transient = Modifier.isTransient(field.modifiers)
+                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 0 warnings, 2 hints
+                """.trimIndent()
+            )
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 7: Replace with 'isVolatile':
+                @@ -2,0 +3 @@
+                +import com.highcapable.kavaref.extension.isVolatile
+                @@ -7 +8 @@
+                -    val volatile = Modifier.isVolatile(field.modifiers)
+                +    val volatile = field.isVolatile
+                Fix for src/test/pkg/test.kt line 8: Replace with 'isTransient':
+                @@ -2,0 +3 @@
+                +import com.highcapable.kavaref.extension.isTransient
+                @@ -8 +9 @@
+                -    val transient = Modifier.isTransient(field.modifiers)
+                +    val transient = field.isTransient
+                """.trimIndent()
+            )
+    }
+
+    /** Class modifier suggestions are limited to supported extension properties. */
+    @Test
+    fun classModifierChecksSkipUnsupportedProperties() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Modifier
+
+                    fun inspect(clazz: Class<*>) {
+                        Modifier.isSynchronized(clazz.modifiers)
+                        Modifier.isVolatile(clazz.modifiers)
+                        Modifier.isTransient(clazz.modifiers)
+                        Modifier.isNative(clazz.modifiers)
+                        Modifier.isStrict(clazz.modifiers)
+                        Modifier.isInterface(clazz.modifiers)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Member modifier suggestions require a static receiver that supports the property. */
+    @Test
+    fun memberModifierChecksSkipUnsupportedProperties() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.Constructor
+                    import java.lang.reflect.Executable
+                    import java.lang.reflect.Field
+                    import java.lang.reflect.Member
+                    import java.lang.reflect.Method
+                    import java.lang.reflect.Modifier
+
+                    fun inspect(member: Member, executable: Executable, field: Field, method: Method, constructor: Constructor<*>) {
+                        Modifier.isStatic(member.modifiers)
+                        Modifier.isFinal(member.modifiers)
+                        Modifier.isSynchronized(member.modifiers)
+                        Modifier.isVolatile(member.modifiers)
+                        Modifier.isTransient(member.modifiers)
+                        Modifier.isNative(member.modifiers)
+                        Modifier.isInterface(member.modifiers)
+                        Modifier.isAbstract(member.modifiers)
+                        Modifier.isStrict(member.modifiers)
+                        Modifier.isStatic(executable.modifiers)
+                        Modifier.isFinal(executable.modifiers)
+                        Modifier.isSynchronized(executable.modifiers)
+                        Modifier.isVolatile(executable.modifiers)
+                        Modifier.isTransient(executable.modifiers)
+                        Modifier.isNative(executable.modifiers)
+                        Modifier.isInterface(executable.modifiers)
+                        Modifier.isAbstract(executable.modifiers)
+                        Modifier.isStrict(executable.modifiers)
+                        Modifier.isSynchronized(field.modifiers)
+                        Modifier.isNative(field.modifiers)
+                        Modifier.isInterface(field.modifiers)
+                        Modifier.isAbstract(field.modifiers)
+                        Modifier.isStrict(field.modifiers)
+                        Modifier.isInterface(method.modifiers)
+                        Modifier.isStrict(method.modifiers)
+                        Modifier.isStatic(constructor.modifiers)
+                        Modifier.isFinal(constructor.modifiers)
+                        Modifier.isSynchronized(constructor.modifiers)
+                        Modifier.isNative(constructor.modifiers)
+                        Modifier.isInterface(constructor.modifiers)
+                        Modifier.isAbstract(constructor.modifiers)
+                        Modifier.isStrict(constructor.modifiers)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Supported modifier checks produce fixes using the available receiver-specific overloads. */
+    @Test
+    fun supportedModifierChecksHaveApplicableFixes() {
+        val fixedSources = mutableListOf<String>()
+
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import com.highcapable.kavaref.extension.isAbstract
+                    import com.highcapable.kavaref.extension.isFinal
+                    import com.highcapable.kavaref.extension.isNative
+                    import com.highcapable.kavaref.extension.isPrivate
+                    import com.highcapable.kavaref.extension.isProtected
+                    import com.highcapable.kavaref.extension.isPublic
+                    import com.highcapable.kavaref.extension.isStatic
+                    import com.highcapable.kavaref.extension.isSynchronized
+                    import com.highcapable.kavaref.extension.isTransient
+                    import com.highcapable.kavaref.extension.isVolatile
+                    import java.lang.reflect.Constructor
+                    import java.lang.reflect.Executable
+                    import java.lang.reflect.Field
+                    import java.lang.reflect.Member
+                    import java.lang.reflect.Method
+                    import java.lang.reflect.Modifier
+
+                    fun inspect(clazz: Class<*>, member: Member, executable: Executable, field: Field, method: Method, constructor: Constructor<*>) {
+                        Modifier.isPublic(clazz.modifiers)
+                        Modifier.isPrivate(clazz.modifiers)
+                        Modifier.isProtected(clazz.modifiers)
+                        Modifier.isStatic(clazz.modifiers)
+                        Modifier.isFinal(clazz.modifiers)
+                        Modifier.isAbstract(clazz.modifiers)
+                        Modifier.isPublic(member.modifiers)
+                        Modifier.isPrivate(member.modifiers)
+                        Modifier.isProtected(member.modifiers)
+                        Modifier.isPublic(executable.modifiers)
+                        Modifier.isPrivate(executable.modifiers)
+                        Modifier.isProtected(executable.modifiers)
+                        Modifier.isPublic(field.modifiers)
+                        Modifier.isPrivate(field.modifiers)
+                        Modifier.isProtected(field.modifiers)
+                        Modifier.isStatic(field.modifiers)
+                        Modifier.isFinal(field.modifiers)
+                        Modifier.isVolatile(field.modifiers)
+                        Modifier.isTransient(field.modifiers)
+                        Modifier.isPublic(method.modifiers)
+                        Modifier.isPrivate(method.modifiers)
+                        Modifier.isProtected(method.modifiers)
+                        Modifier.isStatic(method.modifiers)
+                        Modifier.isFinal(method.modifiers)
+                        Modifier.isSynchronized(method.modifiers)
+                        Modifier.isNative(method.modifiers)
+                        Modifier.isAbstract(method.modifiers)
+                        Modifier.isStrict(method.modifiers)
+                        Modifier.isPublic(constructor.modifiers)
+                        Modifier.isPrivate(constructor.modifiers)
+                        Modifier.isProtected(constructor.modifiers)
+                        Modifier.isStrict(constructor.modifiers)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(30, Severity.INFORMATIONAL)
+            .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
+                fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
+            }
+
+        Assert.assertEquals(
+            listOf(
+                """
+                package test.pkg
+
+                import com.highcapable.kavaref.extension.isAbstract
+                import com.highcapable.kavaref.extension.isFinal
+                import com.highcapable.kavaref.extension.isNative
+                import com.highcapable.kavaref.extension.isPrivate
+                import com.highcapable.kavaref.extension.isProtected
+                import com.highcapable.kavaref.extension.isPublic
+                import com.highcapable.kavaref.extension.isStatic
+                import com.highcapable.kavaref.extension.isSynchronized
+                import com.highcapable.kavaref.extension.isTransient
+                import com.highcapable.kavaref.extension.isVolatile
+                import java.lang.reflect.Constructor
+                import java.lang.reflect.Executable
+                import java.lang.reflect.Field
+                import java.lang.reflect.Member
+                import java.lang.reflect.Method
+                import java.lang.reflect.Modifier
+
+                fun inspect(clazz: Class<*>, member: Member, executable: Executable, field: Field, method: Method, constructor: Constructor<*>) {
+                    clazz.isPublic
+                    clazz.isPrivate
+                    clazz.isProtected
+                    clazz.isStatic
+                    clazz.isFinal
+                    clazz.isAbstract
+                    member.isPublic
+                    member.isPrivate
+                    member.isProtected
+                    executable.isPublic
+                    executable.isPrivate
+                    executable.isProtected
+                    field.isPublic
+                    field.isPrivate
+                    field.isProtected
+                    field.isStatic
+                    field.isFinal
+                    field.isVolatile
+                    field.isTransient
+                    method.isPublic
+                    method.isPrivate
+                    method.isProtected
+                    method.isStatic
+                    method.isFinal
+                    method.isSynchronized
+                    method.isNative
+                    method.isAbstract
+                    Modifier.isStrict(method.modifiers)
+                    constructor.isPublic
+                    constructor.isPrivate
+                    constructor.isProtected
+                    Modifier.isStrict(constructor.modifiers)
+                }
+                """.trimIndent()
+            ),
+            fixedSources
+        )
     }
 
     /** Modifier suggestions skip Class interface checks while reporting supported public checks. */

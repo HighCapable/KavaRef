@@ -92,6 +92,8 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         private const val JAVA_REFLECT_MODIFIER_CLASS = "java.lang.reflect.Modifier"
         private const val JAVA_REFLECT_ACCESSIBLE_OBJECT_CLASS = "java.lang.reflect.AccessibleObject"
         private const val JAVA_REFLECT_MEMBER_CLASS = "java.lang.reflect.Member"
+        private const val JAVA_REFLECT_FIELD_CLASS = "java.lang.reflect.Field"
+        private const val JAVA_REFLECT_METHOD_CLASS = "java.lang.reflect.Method"
         private const val JAVA_REFLECT_PARAMETERIZED_TYPE_CLASS = "java.lang.reflect.ParameterizedType"
         private const val JAVA_ARRAY_NEW_INSTANCE = "newInstance"
         private const val JAVA_CLASS_FOR_NAME = "forName"
@@ -140,7 +142,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         private const val MODIFIER_IS_NATIVE = "isNative"
         private const val MODIFIER_IS_INTERFACE = "isInterface"
         private const val MODIFIER_IS_ABSTRACT = "isAbstract"
-        private const val MODIFIER_IS_STRICT = "isStrict"
 
         private const val ARRAY_CLASS_IMPORT = "$EXTENSION_PACKAGE_NAME.$ARRAY_CLASS"
         private const val CLASS_OF_IMPORT = "$EXTENSION_PACKAGE_NAME.$CLASS_OF"
@@ -163,8 +164,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
             MODIFIER_IS_TRANSIENT,
             MODIFIER_IS_NATIVE,
             MODIFIER_IS_INTERFACE,
-            MODIFIER_IS_ABSTRACT,
-            MODIFIER_IS_STRICT
+            MODIFIER_IS_ABSTRACT
         )
 
         val ISSUE = Issue.create(
@@ -579,12 +579,21 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         val argument = valueArguments.singleOrNull()?.unwrapParentheses() as? UQualifiedReferenceExpression ?: return
         if (argument.accessType.name == "?.") return
         if (argument.selector.asSourceString() != JAVA_MODIFIERS_PROPERTY) return
+
         // Only Class and Member have the modifier extensions.
         val receiverClass = (argument.receiver.getExpressionType() as? PsiClassType)?.resolve() ?: return
-        if (receiverClass.qualifiedName == JAVA_CLASS && propertyName == MODIFIER_IS_INTERFACE) return
-        if (receiverClass.qualifiedName != JAVA_CLASS &&
-            !context.evaluator.implementsInterface(receiverClass, JAVA_REFLECT_MEMBER_CLASS, false)
-        ) return
+        val receiverName = receiverClass.qualifiedName
+        val isSupported = when (propertyName) {
+            MODIFIER_IS_PUBLIC, MODIFIER_IS_PRIVATE, MODIFIER_IS_PROTECTED ->
+                receiverName == JAVA_CLASS || context.evaluator.implementsInterface(receiverClass, JAVA_REFLECT_MEMBER_CLASS, false)
+            MODIFIER_IS_STATIC, MODIFIER_IS_FINAL ->
+                receiverName == JAVA_CLASS || receiverName == JAVA_REFLECT_FIELD_CLASS || receiverName == JAVA_REFLECT_METHOD_CLASS
+            MODIFIER_IS_ABSTRACT -> receiverName == JAVA_CLASS || receiverName == JAVA_REFLECT_METHOD_CLASS
+            MODIFIER_IS_SYNCHRONIZED, MODIFIER_IS_NATIVE -> receiverName == JAVA_REFLECT_METHOD_CLASS
+            MODIFIER_IS_VOLATILE, MODIFIER_IS_TRANSIENT -> receiverName == JAVA_REFLECT_FIELD_CLASS
+            else -> false
+        }
+        if (!isSupported) return
         val replacement = "${argument.receiver.operandText()}.$propertyName"
 
         context.report(
