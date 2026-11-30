@@ -49,10 +49,8 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiClassType
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiMethod
-import com.intellij.psi.PsiType
 import com.intellij.psi.PsiVariable
 import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClassLiteralExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -65,7 +63,6 @@ import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.uast.UBinaryExpression
 import org.jetbrains.uast.UBinaryExpressionWithType
-import org.jetbrains.uast.UBlockExpression
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UClassLiteralExpression
 import org.jetbrains.uast.UElement
@@ -79,7 +76,6 @@ import org.jetbrains.uast.UResolvable
 import org.jetbrains.uast.USimpleNameReferenceExpression
 import org.jetbrains.uast.USuperExpression
 import org.jetbrains.uast.UThisExpression
-import org.jetbrains.uast.UVariable
 import org.jetbrains.uast.UastBinaryExpressionWithTypeKind
 import org.jetbrains.uast.UastBinaryOperator
 import org.jetbrains.uast.UastPrefixOperator
@@ -92,8 +88,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         private const val EXTENSION_MARKER_CLASS = "$EXTENSION_PACKAGE_NAME.TypeRef"
 
         private const val JAVA_CLASS = "java.lang.Class"
-        private const val JAVA_OBJECT_CLASS = "java.lang.Object"
-        private const val JAVA_CLASS_ANY_TYPE = "Class<Any>"
         private const val JAVA_REFLECT_ARRAY_CLASS = "java.lang.reflect.Array"
         private const val JAVA_REFLECT_MODIFIER_CLASS = "java.lang.reflect.Modifier"
         private const val JAVA_REFLECT_ACCESSIBLE_OBJECT_CLASS = "java.lang.reflect.AccessibleObject"
@@ -301,9 +295,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         if ((parent.selector.sourcePsi?.text ?: parent.selector.asSourceString()) != JAVA_CLASS_PROPERTY) return
 
         val elementTypeText = valueArguments[0].sourcePsi?.text ?: return
-        val arrayClass = "$ARRAY_CLASS($elementTypeText)"
-        // "ArrayClass" returns a different generic type, keep the original type where it can be affected.
-        val replacement = if (parent.isTypeIndependent(context)) arrayClass else "$arrayClass as $JAVA_CLASS_ANY_TYPE"
+        val replacement = "$ARRAY_CLASS($elementTypeText)"
         context.report(
             issue = ISSUE,
             scope = parent,
@@ -311,23 +303,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
             message = "Can be replaced with `$replacement`",
             quickfixData = buildReplaceFix("Replace with 'ArrayClass'", replacement, ARRAY_CLASS_IMPORT)
         )
-    }
-
-    private fun UExpression.isTypeIndependent(context: JavaContext): Boolean {
-        fun PsiType.acceptsAnyClass() = canonicalText == "$JAVA_CLASS<?>" || canonicalText == JAVA_OBJECT_CLASS
-
-        resultOfLambda()?.let { return it.isPassedAsUnitFunction(context) }
-        return when (val parent = uastParent) {
-            is UQualifiedReferenceExpression -> parent.receiver == this
-            is UBlockExpression -> true
-            is UCallExpression -> {
-                val method = parent.resolve() ?: return false
-                context.evaluator.computeArgumentMapping(parent, method)[this]?.type?.acceptsAnyClass() == true
-            }
-            is UVariable -> parent.uastInitializer == this &&
-                (parent.sourcePsi as? KtCallableDeclaration)?.typeReference != null && parent.type.acceptsAnyClass()
-            else -> false
-        }
     }
 
     private fun UCallExpression.reportClassForName(context: JavaContext) {

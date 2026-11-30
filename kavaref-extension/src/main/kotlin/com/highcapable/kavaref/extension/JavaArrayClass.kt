@@ -20,7 +20,7 @@
  * This file is created by fankes on 2025/6/5.
  */
 @file:JvmName("ArrayClassUtils")
-@file:Suppress("unused", "FunctionName", "UNCHECKED_CAST")
+@file:Suppress("unused", "FunctionName")
 
 package com.highcapable.kavaref.extension
 
@@ -34,10 +34,10 @@ import kotlin.reflect.KClass
  * `ArrayClass(String::class.java)` will
  * return `java.lang.String[]`.
  * @param type the type of the array elements.
- * @return [Class]<[Array]>
+ * @return [Class]<[Any]>
  */
 @JvmName("createArrayClass")
-fun ArrayClass(type: Class<*>) = Array.newInstance(type, 0).javaClass as Class<Array>
+fun ArrayClass(type: Class<*>) = Array.newInstance(type, 0).javaClass
 
 /**
  * Creates a [KClass.java] for an array of the specified [type].
@@ -46,7 +46,7 @@ fun ArrayClass(type: Class<*>) = Array.newInstance(type, 0).javaClass as Class<A
  * `ArrayClass(String::class)` will
  * return `java.lang.String[]`.
  * @param type the type of the array elements.
- * @return [Class]<[Array]>
+ * @return [Class]<[Any]>
  */
 @JvmSynthetic
 fun ArrayClass(type: KClass<*>) = ArrayClass(type.java)
@@ -59,7 +59,7 @@ fun ArrayClass(type: KClass<*>) = ArrayClass(type.java)
  * return `java.lang.String[]`.
  * @param type the class name of the array elements.
  * @param loader the [ClassLoader] to load the class.
- * @return [Class]<[Array]>
+ * @return [Class]<[Any]>
  */
 @JvmOverloads
 @JvmName("createArrayClass")

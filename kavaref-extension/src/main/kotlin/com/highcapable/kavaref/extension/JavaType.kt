@@ -42,7 +42,7 @@ import kotlin.reflect.KClass
 fun Type.toClass(): Class<Any> = when (this) {
     is Class<*> -> this as Class<Any>
     is ParameterizedType -> rawType.toClass()
-    is GenericArrayType -> ArrayClass(genericComponentType.toClass()) as Class<Any>
+    is GenericArrayType -> ArrayClass(genericComponentType.toClass())
     else -> throw TypeCastException("Cannot cast type $this to a java.lang.Class object.")
 }
 
