@@ -630,28 +630,28 @@ inline fun <reified T : Any> classOf(primitiveType: Boolean = true) =
  * @param superclass the superclass to be checked.
  * @return true if [Class] is a subclass of [superclass], false otherwise.
  */
-infix fun <T : Any> Class<T>.isSubclassOf(superclass: Class<*>) = superclass.isAssignableFrom(this)
+infix fun Class<*>.isSubclassOf(superclass: Class<*>) = superclass.isAssignableFrom(this)
 
 /**
  * Uses [Class.isAssignableFrom] to check if [KClass.java] is a subclass of [superclass] ([KClass.java]).
  * @see Class.isSubclassOf
  */
 @JvmSynthetic
-infix fun <T : Any> KClass<T>.isSubclassOf(superclass: KClass<*>) = java isSubclassOf superclass.java
+infix fun KClass<*>.isSubclassOf(superclass: KClass<*>) = java isSubclassOf superclass.java
 
 /**
  * Uses [Class.isAssignableFrom] to check if [KClass.java] is a subclass of [superclass].
  * @see Class.isSubclassOf
  */
 @JvmSynthetic
-infix fun <T : Any> KClass<T>.isSubclassOf(superclass: Class<*>) = java isSubclassOf superclass
+infix fun KClass<*>.isSubclassOf(superclass: Class<*>) = java isSubclassOf superclass
 
 /**
  * Uses [Class.isAssignableFrom] to check if [Class] is a subclass of [superclass] ([KClass.java]).
  * @see Class.isSubclassOf
  */
 @JvmSynthetic
-infix fun <T : Any> Class<T>.isSubclassOf(superclass: KClass<*>) = this isSubclassOf superclass.java
+infix fun Class<*>.isSubclassOf(superclass: KClass<*>) = this isSubclassOf superclass.java
 
 /**
  * Uses [Class.isAssignableFrom] to check if [Class] is not a subclass of [superclass].
@@ -660,28 +660,28 @@ infix fun <T : Any> Class<T>.isSubclassOf(superclass: KClass<*>) = this isSubcla
  * @param superclass the superclass to be checked.
  * @return true if [Class] is not a subclass of [superclass], false otherwise.
  */
-infix fun <T : Any> Class<T>.isNotSubclassOf(superclass: Class<*>) = !isSubclassOf(superclass)
+infix fun Class<*>.isNotSubclassOf(superclass: Class<*>) = !isSubclassOf(superclass)
 
 /**
  * Uses [Class.isAssignableFrom] to check if [KClass.java] is not a subclass of [superclass] ([KClass.java]).
  * @see Class.isNotSubclassOf
  */
 @JvmSynthetic
-infix fun <T : Any> KClass<T>.isNotSubclassOf(superclass: KClass<*>) = java isNotSubclassOf superclass.java
+infix fun KClass<*>.isNotSubclassOf(superclass: KClass<*>) = java isNotSubclassOf superclass.java
 
 /**
  * Uses [Class.isAssignableFrom] to check if [KClass.java] is not a subclass of [superclass].
  * @see Class.isNotSubclassOf
  */
 @JvmSynthetic
-infix fun <T : Any> KClass<T>.isNotSubclassOf(superclass: Class<*>) = java isNotSubclassOf superclass
+infix fun KClass<*>.isNotSubclassOf(superclass: Class<*>) = java isNotSubclassOf superclass
 
 /**
  * Uses [Class.isAssignableFrom] to check if [Class] is not a subclass of [superclass] ([KClass.java]).
  * @see Class.isNotSubclassOf
  */
 @JvmSynthetic
-infix fun <T : Any> Class<T>.isNotSubclassOf(superclass: KClass<*>) = this isNotSubclassOf superclass.java
+infix fun Class<*>.isNotSubclassOf(superclass: KClass<*>) = this isNotSubclassOf superclass.java
 
 /**
  * Whether the current [Class] has a superclass,
@@ -689,7 +689,7 @@ infix fun <T : Any> Class<T>.isNotSubclassOf(superclass: KClass<*>) = this isNot
  * @receiver the [Class] to be checked.
  * @return [Boolean]
  */
-val <T : Any> Class<T>.hasSuperclass get() = superclass != null && superclass != classOf<Any>()
+val Class<*>.hasSuperclass get() = superclass != null && superclass != classOf<Any>()
 
 /**
  * Whether the current [KClass.java] has a superclass,
@@ -697,21 +697,21 @@ val <T : Any> Class<T>.hasSuperclass get() = superclass != null && superclass !=
  * @see Class.hasSuperclass
  */
 @get:JvmSynthetic
-val <T : Any> KClass<T>.hasSuperclass get() = java.hasSuperclass
+val KClass<*>.hasSuperclass get() = java.hasSuperclass
 
 /**
  * Whether the current [Class] has implemented interfaces.
  * @receiver the [Class] to be checked.
  * @return [Boolean]
  */
-val <T : Any> Class<T>.hasInterfaces get() = interfaces.isNotEmpty()
+val Class<*>.hasInterfaces get() = interfaces.isNotEmpty()
 
 /**
  * Whether the current [KClass.java] has implemented interfaces.
  * @see Class.hasInterfaces
  */
 @get:JvmSynthetic
-val <T : Any> KClass<T>.hasInterfaces get() = java.hasInterfaces
+val KClass<*>.hasInterfaces get() = java.hasInterfaces
 
 // region Class extension properties for checking modifiers
 
@@ -721,7 +721,7 @@ val <T : Any> KClass<T>.hasInterfaces get() = java.hasInterfaces
  * @receiver the [Class] to be checked.
  * @return `true` if the [Class] is public, `false` otherwise.
  */
-val <T : Any> Class<T>.isPublic get() = Modifier.isPublic(modifiers)
+val Class<*>.isPublic get() = Modifier.isPublic(modifiers)
 
 /**
  * Checks if the [Class] is private.
@@ -729,7 +729,7 @@ val <T : Any> Class<T>.isPublic get() = Modifier.isPublic(modifiers)
  * @receiver the [Class] to be checked.
  * @return `true` if the [Class] is private, `false` otherwise.
  */
-val <T : Any> Class<T>.isPrivate get() = Modifier.isPrivate(modifiers)
+val Class<*>.isPrivate get() = Modifier.isPrivate(modifiers)
 
 /**
  * Checks if the [Class] is protected.
@@ -737,7 +737,7 @@ val <T : Any> Class<T>.isPrivate get() = Modifier.isPrivate(modifiers)
  * @receiver the [Class] to be checked.
  * @return `true` if the [Class] is protected, `false` otherwise.
  */
-val <T : Any> Class<T>.isProtected get() = Modifier.isProtected(modifiers)
+val Class<*>.isProtected get() = Modifier.isProtected(modifiers)
 
 /**
  * Checks if the [Class] is static.
@@ -745,7 +745,7 @@ val <T : Any> Class<T>.isProtected get() = Modifier.isProtected(modifiers)
  * @receiver the [Class] to be checked.
  * @return `true` if the [Class] is static, `false` otherwise.
  */
-val <T : Any> Class<T>.isStatic get() = Modifier.isStatic(modifiers)
+val Class<*>.isStatic get() = Modifier.isStatic(modifiers)
 
 /**
  * Checks if the [Class] is final.
@@ -753,7 +753,7 @@ val <T : Any> Class<T>.isStatic get() = Modifier.isStatic(modifiers)
  * @receiver the [Class] to be checked.
  * @return `true` if the [Class] is final, `false` otherwise.
  */
-val <T : Any> Class<T>.isFinal get() = Modifier.isFinal(modifiers)
+val Class<*>.isFinal get() = Modifier.isFinal(modifiers)
 
 /**
  * Checks if the [Class] is abstract.
@@ -761,7 +761,7 @@ val <T : Any> Class<T>.isFinal get() = Modifier.isFinal(modifiers)
  * @receiver the [Class] to be checked.
  * @return `true` if the [Class] is abstract, `false` otherwise.
  */
-val <T : Any> Class<T>.isAbstract get() = Modifier.isAbstract(modifiers)
+val Class<*>.isAbstract get() = Modifier.isAbstract(modifiers)
 
 // endregion
 
@@ -775,7 +775,7 @@ val <T : Any> Class<T>.isAbstract get() = Modifier.isAbstract(modifiers)
  */
 @Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
 @Deprecated(message = "This property no longer has any effect.")
-val <T : Any> Class<T>.isSynchronized get() = false
+val Class<*>.isSynchronized get() = false
 
 /**
  * Checks if the [Class] is volatile.
@@ -785,7 +785,7 @@ val <T : Any> Class<T>.isSynchronized get() = false
  */
 @Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
 @Deprecated(message = "This property no longer has any effect.")
-val <T : Any> Class<T>.isVolatile get() = false
+val Class<*>.isVolatile get() = false
 
 /**
  * Checks if the [Class] is transient.
@@ -795,7 +795,7 @@ val <T : Any> Class<T>.isVolatile get() = false
  */
 @Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
 @Deprecated(message = "This property no longer has any effect.")
-val <T : Any> Class<T>.isTransient get() = false
+val Class<*>.isTransient get() = false
 
 /**
  * Checks if the [Class] is native.
@@ -805,7 +805,7 @@ val <T : Any> Class<T>.isTransient get() = false
  */
 @Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
 @Deprecated(message = "This property no longer has any effect.")
-val <T : Any> Class<T>.isNative get() = false
+val Class<*>.isNative get() = false
 
 /**
  * Checks if the [Class] is strict.
@@ -815,6 +815,6 @@ val <T : Any> Class<T>.isNative get() = false
  */
 @Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
 @Deprecated(message = "This property no longer has any effect.")
-val <T : Any> Class<T>.isStrict get() = false
+val Class<*>.isStrict get() = false
 
 // endregion

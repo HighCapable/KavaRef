@@ -100,7 +100,7 @@ fun Type.asParameterizedTypeOrNull() = this as? ParameterizedType
  * @receiver the [Class] to get the type arguments of its superclass.
  * @return [Array]<[Type]>
  */
-fun <T : Any> Class<T>.genericSuperclassTypeArguments(): Array<Type> = runCatching {
+fun Class<*>.genericSuperclassTypeArguments(): Array<Type> = runCatching {
     genericSuperclass.asParameterizedTypeOrNull()?.actualTypeArguments ?: emptyArray()
 }.getOrDefault(emptyArray())
 
@@ -109,4 +109,4 @@ fun <T : Any> Class<T>.genericSuperclassTypeArguments(): Array<Type> = runCatchi
  * @see Class.genericSuperclassTypeArguments
  */
 @JvmSynthetic
-fun <T : Any> KClass<T>.genericSuperclassTypeArguments() = java.genericSuperclassTypeArguments()
+fun KClass<*>.genericSuperclassTypeArguments() = java.genericSuperclassTypeArguments()
