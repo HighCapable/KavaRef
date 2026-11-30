@@ -203,6 +203,68 @@ class ExtensionUsageDetectorTest {
             )
     }
 
+    /** Raw type casts keep their ParameterizedType requirement for class, parameterized and generic array inputs. */
+    @Test
+    fun rawTypeCastsDoNotSuggestBroaderTypeConversions() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.ParameterizedType
+                    import java.lang.reflect.Type
+
+                    class Types {
+                        lateinit var parameterized: List<String>
+                        lateinit var genericArray: Array<List<String>>
+                    }
+
+                    fun inspect(type: Type) = (type as ParameterizedType).rawType as Class<*>
+                    fun classInput(type: Class<*>) = (type as ParameterizedType).rawType as Class<*>
+                    fun parameterizedInput(owner: Class<Types>) = (owner.getDeclaredField("parameterized").genericType as ParameterizedType).rawType as Class<*>
+                    fun genericArrayInput(owner: Class<Types>) = (owner.getDeclaredField("genericArray").genericType as ParameterizedType).rawType as Class<*>
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
+    /** Custom parameterized types retain the Class assertion on their raw type. */
+    @Test
+    fun rawTypeCastsDoNotRecursivelyConvertCustomRawTypes() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    import java.lang.reflect.ParameterizedType
+                    import java.lang.reflect.Type
+
+                    fun parameterized(raw: Type) = object : ParameterizedType {
+                        override fun getRawType() = raw
+                        override fun getActualTypeArguments() = emptyArray<Type>()
+                        override fun getOwnerType(): Type? = null
+                    }
+
+                    fun inspect(raw: Type) = (parameterized(raw) as ParameterizedType).rawType as Class<*>
+                    fun direct(type: ParameterizedType) = type.rawType as Class<*>
+                    fun safe(type: Type) = (type as? ParameterizedType)?.rawType as? Class<*>
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectClean()
+    }
+
     /** Class literal suggestions skip Nothing and generic inner classes but include static nested classes. */
     @Test
     fun classOfSkipsNothingAndInnerClassOfGenericOuterButReportsStaticNested() {

@@ -104,7 +104,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         private const val JAVA_CLASS_IS_ASSIGNABLE_FROM = "isAssignableFrom"
         private const val JAVA_CLASS_GET_INTERFACES = "getInterfaces"
         private const val JAVA_CLASS_GET_GENERIC_SUPERCLASS = "getGenericSuperclass"
-        private const val JAVA_PARAMETERIZED_TYPE_GET_RAW_TYPE = "getRawType"
         private const val JAVA_PARAMETERIZED_TYPE_GET_ACTUAL_TYPE_ARGUMENTS = "getActualTypeArguments"
         private const val KOTLIN_RUN_CATCHING = "runCatching"
         private const val KOTLIN_RESULT_GET_OR_NULL = "getOrNull"
@@ -180,7 +179,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
 
                 The `JavaClass.kt`, `JavaArrayClass.kt`, and `JavaMember.kt` provide:
                 - Shorter APIs for creating array classes and resolving classes by name
-                - Shorter APIs for converting `Type` to `Class` and getting generic superclass type arguments
+                - Shorter APIs for getting generic superclass type arguments
                 - Safer Kotlin-friendly `Class` helpers with primitive and wrapper class handling
                 - Direct subclass and interface checks for `Class`
                 - Direct modifier checks for `Class` and `Member`
@@ -202,7 +201,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 !Some::class.java.interfaces.isEmpty()
                 Some::class.java.interfaces.size > 0
                 Some::class.java.interfaces.isEmpty()
-                (type as ParameterizedType).rawType as Class<*>
                 (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments
                 Modifier.isPublic(member.modifiers)
                 member.isAccessible = true
@@ -221,7 +219,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 Some::class.java.hasInterfaces
                 Some::class.java.hasInterfaces
                 !Some::class.java.hasInterfaces
-                type.toClass()
                 javaClass.genericSuperclassTypeArguments()
                 member.isPublic
                 member.makeAccessible()
@@ -272,7 +269,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
 
             override fun visitBinaryExpressionWithType(node: UBinaryExpressionWithType) {
                 node.reportClassForNameAsType(context)
-                node.reportRawTypeToClass(context)
             }
 
             override fun visitPrefixExpression(node: UPrefixExpression) {
@@ -663,23 +659,6 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
             location = context.getLocation(this),
             message = "Can be replaced with `$replacement`",
             quickfixData = buildReplaceFix("Replace with 'toClassOrNull'", replacement, TO_CLASS_OR_NULL_IMPORT)
-        )
-    }
-
-    private fun UBinaryExpressionWithType.reportRawTypeToClass(context: JavaContext) {
-        if (operationKind != UastBinaryExpressionWithTypeKind.TypeCast.INSTANCE) return
-        if (type.canonicalText != "$JAVA_CLASS<?>") return
-        val rawType = operand.unwrapParentheses() as? UQualifiedReferenceExpression ?: return
-        if (!rawType.selector.isMethodOf(context, JAVA_REFLECT_PARAMETERIZED_TYPE_CLASS, JAVA_PARAMETERIZED_TYPE_GET_RAW_TYPE)) return
-        val typeText = rawType.receiver.parameterizedTypeCastOperand()?.operandText() ?: return
-        val replacement = wrapForParent("$typeText.$TO_CLASS()")
-
-        context.report(
-            issue = ISSUE,
-            scope = this,
-            location = context.getLocation(this),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with 'toClass'", replacement, TO_CLASS_IMPORT)
         )
     }
 
