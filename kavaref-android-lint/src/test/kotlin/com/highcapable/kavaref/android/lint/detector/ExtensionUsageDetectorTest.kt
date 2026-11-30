@@ -23,6 +23,7 @@
 
 package com.highcapable.kavaref.android.lint.detector
 
+import com.android.tools.lint.checks.infrastructure.TestFiles.java
 import com.android.tools.lint.checks.infrastructure.TestFiles.kotlin
 import com.android.tools.lint.checks.infrastructure.TestLintTask.lint
 import com.android.tools.lint.detector.api.Severity
@@ -72,9 +73,9 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Class loading suggestions skip unsupported casts, safe casts and explicit bootstrap loaders. */
+    /** Class loading hints remain available for unsupported casts and bootstrap loaders without offering fixes. */
     @Test
-    fun classForNameSkipsInvalidCastTargetsSafeCastsAndBootstrapNullLoader() {
+    fun classForNameHintsCoverUnsupportedCastsAndBootstrapNullLoader() {
         lint()
             .allowMissingSdk()
             .files(
@@ -104,12 +105,14 @@ class ExtensionUsageDetectorTest {
             )
             .issues(ExtensionUsageDetector.ISSUE)
             .run()
-            .expectClean()
+            .expectCount(9, Severity.INFORMATIONAL)
+            .expectFixDiffs("")
     }
 
-    /** Class loading and array suggestions retain Kotlin receiver and cast syntax. */
+    /** Class loading fixes retain typed casts, receiver syntax and argument order. */
     @Test
-    fun classForNameAndArrayNewInstancePreserveKotlinSyntaxInFixes() {
+    fun classForNameFixesPreserveKotlinSyntax() {
+        val fixedSources = mutableListOf<String>()
         lint()
             .allowMissingSdk()
             .files(
@@ -118,37 +121,438 @@ class ExtensionUsageDetectorTest {
                     """
                     package test.pkg
 
-                    import java.lang.reflect.Array
+                    import com.highcapable.kavaref.extension.toClass
 
-                    class Anchor {
-                        @Suppress("UNCHECKED_CAST")
-                        fun inspect(name: String) {
-                            val typed = Class.forName(name) as Class<Runnable>
-                            val qualified = Class.forName(name) as java.lang.Class<Runnable>
-                            val withLoader = Class.forName(name, false, this::class.java.classLoader)
-                            val arrayType = Array.newInstance(this::class.java, 0).javaClass
-                        }
+                    fun inspect(name: String, loader: ClassLoader, initialize: Boolean) {
+                        val typed = Class.forName(name, true, loader) as Class<Runnable>
+                        val ordinary = Class.forName(name, false, loader)
+                        val nested = (Class.forName(name, initialize, loader)).name
                     }
                     """.trimIndent()
                 )
             )
             .issues(ExtensionUsageDetector.ISSUE)
             .run()
-            .expect(
+            .expectCount(3, Severity.INFORMATIONAL)
+            .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
+                fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
+            }
+
+        Assert.assertEquals(
+            listOf(
                 """
-                src/test/pkg/Anchor.kt:8: Hint: Can be replaced with name.toClass<Runnable>() [ReplaceWithKavaRefExtension]
-                        val typed = Class.forName(name) as Class<Runnable>
-                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/Anchor.kt:9: Hint: Can be replaced with name.toClass<Runnable>() [ReplaceWithKavaRefExtension]
-                        val qualified = Class.forName(name) as java.lang.Class<Runnable>
-                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/Anchor.kt:10: Hint: Can be replaced with name.toClass(this::class.java.classLoader, false) [ReplaceWithKavaRefExtension]
-                        val withLoader = Class.forName(name, false, this::class.java.classLoader)
-                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/Anchor.kt:11: Hint: Can be replaced with ArrayClass(this::class.java) [ReplaceWithKavaRefExtension]
-                        val arrayType = Array.newInstance(this::class.java, 0).javaClass
-                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                0 errors, 0 warnings, 4 hints
+                package test.pkg
+
+                import com.highcapable.kavaref.extension.toClass
+
+                fun inspect(name: String, loader: ClassLoader, initialize: Boolean) {
+                    val typed = name.toClass<Runnable>(initialize = true, loader = loader)
+                    val ordinary = name.toClass(initialize = false, loader = loader)
+                    val nested = (name.toClass(initialize = initialize, loader = loader)).name
+                }
+                """.trimIndent()
+            ),
+            fixedSources
+        )
+    }
+
+    /** Single-argument loading hints introduce the class loading extension without offering a fix. */
+    @Test
+    fun classForNameDiscoveryHintsIntroduceExtension() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(name: String) = Class.forName(name)
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectContains("Consider using String.toClass()")
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectFixDiffs("")
+    }
+
+    /** Nullable, bootstrap and platform loaders receive discovery hints rather than automatic migration. */
+    @Test
+    fun classForNameUnknownLoadersHaveNoFix() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(name: String, loader: ClassLoader?, type: Class<*>) {
+                        Class.forName(name, true, null)
+                        Class.forName(name, false, (null))
+                        Class.forName(name, true, loader)
+                        Class.forName(name, false, type.classLoader)
+                        Class.forName(name, false, Thread.currentThread().contextClassLoader)
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(5, Severity.INFORMATIONAL)
+            .expectContains("Consider using String.toClass()")
+            .expectFixDiffs("")
+    }
+
+    /** Direct loading fixes keep all side-effecting argument expressions in their original order. */
+    @Test
+    fun classForNameFixPreservesArgumentEvaluation() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun name(): String = error("name")
+                    fun initialize(): Boolean = error("initialize")
+                    fun loader(): ClassLoader = error("loader")
+                    fun inspect() = Class.forName(name(), initialize(), loader())
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 6: Replace with 'toClass':
+                @@ -1,0 +2 @@
+                +import com.highcapable.kavaref.extension.toClass
+                @@ -6 +7 @@
+                -fun inspect() = Class.forName(name(), initialize(), loader())
+                +fun inspect() = name().toClass(initialize = initialize(), loader = loader())
+                """.trimIndent()
+            )
+    }
+
+    /** Nullable loading fixes accept stable values without moving throwing arguments outside the catch. */
+    @Test
+    fun classForNameOrNullFixUsesStableArguments() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(name: String, initialize: Boolean, loader: ClassLoader) =
+                        runCatching { Class.forName(name, initialize, loader) }.getOrNull()
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 4: Replace with 'toClassOrNull':
+                @@ -1,0 +2 @@
+                +import com.highcapable.kavaref.extension.toClassOrNull
+                @@ -4 +5 @@
+                -    runCatching { Class.forName(name, initialize, loader) }.getOrNull()
+                +    name.toClassOrNull(initialize = initialize, loader = loader)
+                """.trimIndent()
+            )
+    }
+
+    /** Throwing and computed arguments stay within runCatching when suggesting nullable loading. */
+    @Test
+    fun classForNameOrNullComputedArgumentsHaveNoFix() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    val computed: String get() = error("name")
+                    fun name(): String = error("name")
+                    fun flag(): Boolean = error("flag")
+                    fun loader(): ClassLoader = error("loader")
+                    fun inspect(name: String, initialize: Boolean, loader: ClassLoader, nullable: ClassLoader?) {
+                        runCatching { Class.forName(name) }.getOrNull()
+                        runCatching { Class.forName(name(), initialize, loader) }.getOrNull()
+                        runCatching { Class.forName(computed, initialize, loader) }.getOrNull()
+                        runCatching { Class.forName(name, flag(), loader) }.getOrNull()
+                        runCatching { Class.forName(name, initialize, loader()) }.getOrNull()
+                        runCatching { Class.forName(name, initialize, nullable!!) }.getOrNull()
+                        runCatching { Class.forName(name, initialize, loader as ClassLoader) }.getOrNull()
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(7, Severity.INFORMATIONAL)
+            .expectContains("Consider using String.toClassOrNull()")
+            .expectFixDiffs("")
+    }
+
+    /** Platform class names are not moved to a non-null extension receiver automatically. */
+    @Test
+    fun classForNamePlatformNameHasNoFix() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                java(
+                    """
+                    package test.pkg;
+                    public class Names {
+                        public static String name() { return null; }
+                    }
+                    """.trimIndent()
+                ),
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(loader: ClassLoader) = Class.forName(Names.name(), false, loader)
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectFixDiffs("")
+    }
+
+    /** Custom functions named runCatching are not replaced with nullable class loading. */
+    @Test
+    fun classForNameCustomRunCatchingKeepsItsWrapper() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    class Box(val value: Class<*>) {
+                        fun getOrNull() = value
+                    }
+                    fun runCatching(block: () -> Class<*>) = Box(block())
+                    fun inspect(name: String) = runCatching { Class.forName(name) }.getOrNull()
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectContains("Consider using String.toClass()")
+            .expectFixDiffs("")
+    }
+
+    /** Stable local values support nullable fixes while delegated and late-initialized reads stay caught. */
+    @Test
+    fun classForNameOrNullLocalReadsRespectExceptionBoundaries() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(name: String, loader: ClassLoader) {
+                        val localName = name
+                        val localLoader = loader
+                        val initialize = false
+                        runCatching { Class.forName(localName, initialize, localLoader) }.getOrNull()
+                        val delegated by lazy { name }
+                        runCatching { Class.forName(delegated, initialize, localLoader) }.getOrNull()
+                        lateinit var lateName: String
+                        runCatching { Class.forName(lateName, initialize, localLoader) }.getOrNull()
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(3, Severity.INFORMATIONAL)
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 7: Replace with 'toClassOrNull':
+                @@ -1,0 +2 @@
+                +import com.highcapable.kavaref.extension.toClassOrNull
+                @@ -7 +8 @@
+                -    runCatching { Class.forName(localName, initialize, localLoader) }.getOrNull()
+                +    localName.toClassOrNull(initialize = initialize, loader = localLoader)
+                """.trimIndent()
+            )
+    }
+
+    /** Property getters and platform Boolean unboxing remain within nullable loading's catch. */
+    @Test
+    fun classForNameOrNullPropertiesAndPlatformFlagsHaveNoFix() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                java(
+                    """
+                    package test.pkg;
+                    public class Flags {
+                        public static Boolean flag() { return null; }
+                    }
+                    """.trimIndent()
+                ),
+                kotlin(
+                    """
+                    package test.pkg
+
+                    class Holder(val name: String, val loader: ClassLoader) {
+                        fun inspect() {
+                            runCatching { Class.forName(name, true, loader) }.getOrNull()
+                        }
+                    }
+                    fun inspect(name: String, loader: ClassLoader) {
+                        val flag = Flags.flag()
+                        runCatching { Class.forName(name, flag, loader) }.getOrNull()
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(2, Severity.INFORMATIONAL)
+            .expectFixDiffs("")
+    }
+
+    /** Custom getOrNull extensions do not turn a standard Result into a nullable loading replacement. */
+    @Test
+    fun classForNameCustomGetOrNullKeepsItsWrapper() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun <T> Result<T>.getOrNull(marker: Boolean = true): T? = error("custom")
+                    fun inspect(name: String) = runCatching { Class.forName(name) }.getOrNull(true)
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectContains("Consider using String.toClass()")
+            .expectFixDiffs("")
+    }
+
+    /** Explicit returns inside runCatching keep their control flow when the inner loading call is fixed. */
+    @Test
+    fun classForNameOrNullPreservesExplicitReturns() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(name: String, loader: ClassLoader): Class<*>? {
+                        (runCatching { return Class.forName(name, false, loader) }).getOrNull()
+                        return null
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 4: Replace with 'toClass':
+                @@ -1,0 +2 @@
+                +import com.highcapable.kavaref.extension.toClass
+                @@ -4 +5 @@
+                -    (runCatching { return Class.forName(name, false, loader) }).getOrNull()
+                +    (runCatching { return name.toClass(initialize = false, loader = loader) }).getOrNull()
+                """.trimIndent()
+            )
+    }
+
+    /** Receiver runCatching overloads retain receiver evaluation when offering direct loading fixes. */
+    @Test
+    fun classForNameReceiverRunCatchingKeepsItsReceiver() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun receiver(): Any = error("receiver")
+                    fun inspect(name: String, loader: ClassLoader) =
+                        receiver().runCatching { Class.forName(name, false, loader) }.getOrNull()
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(1, Severity.INFORMATIONAL)
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 5: Replace with 'toClass':
+                @@ -1,0 +2 @@
+                +import com.highcapable.kavaref.extension.toClass
+                @@ -5 +6 @@
+                -    receiver().runCatching { Class.forName(name, false, loader) }.getOrNull()
+                +    receiver().runCatching { name.toClass(initialize = false, loader = loader) }.getOrNull()
+                """.trimIndent()
+            )
+    }
+
+    /** Casts around larger expressions retain their transformations and nullable wrappers. */
+    @Test
+    fun classForNameNestedCallsDoNotReplaceSurroundingExpressions() {
+        lint()
+            .allowMissingSdk()
+            .files(
+                EXTENSION_STUBS,
+                kotlin(
+                    """
+                    package test.pkg
+
+                    fun inspect(name: String) {
+                        val transformed = Class.forName(name).let { String::class.java } as Class<Runnable>
+                        val cast = runCatching { Class.forName(name) as Class<Runnable> }.getOrNull()
+                        val safe = runCatching { Class.forName(name) as? Class<Runnable> }.getOrNull()
+                    }
+                    """.trimIndent()
+                )
+            )
+            .issues(ExtensionUsageDetector.ISSUE)
+            .run()
+            .expectCount(4, Severity.INFORMATIONAL)
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 4: Replace with 'classOf':
+                @@ -1,0 +2 @@
+                +import com.highcapable.kavaref.extension.classOf
+                @@ -4 +5 @@
+                -    val transformed = Class.forName(name).let { String::class.java } as Class<Runnable>
+                +    val transformed = Class.forName(name).let { classOf<String>() } as Class<Runnable>
                 """.trimIndent()
             )
     }

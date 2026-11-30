@@ -57,28 +57,10 @@ private val HIGHER_PRECEDENCE_BINARY_TOKENS = setOf(
 internal fun JavaContext.createKotlinOnlyUastHandler(handler: UElementHandler) =
     handler.takeIf { file.name.endsWith(".kt") }
 
-internal fun UExpression.findClassForNameCall(): UCallExpression? = when (this) {
-    is UCallExpression -> this
-    is UQualifiedReferenceExpression -> selector.findClassForNameCall()
+internal fun UExpression.findClassForNameCall(): UCallExpression? = when (val expression = unwrapParentheses()) {
+    is UCallExpression -> expression
+    is UQualifiedReferenceExpression -> expression.selector as? UCallExpression
     else -> null
-}
-
-internal fun UElement.findParentCastExpression(): UBinaryExpressionWithType? {
-    var current = uastParent
-    while (current != null) {
-        if (current is UBinaryExpressionWithType) return current
-        current = current.uastParent
-    }
-    return null
-}
-
-internal fun UElement.containsElement(target: UElement): Boolean {
-    var current: UElement? = target
-    while (current != null) {
-        if (current == this) return true
-        current = current.uastParent
-    }
-    return false
 }
 
 internal fun ULambdaExpression.singleExpression(): UExpression? {

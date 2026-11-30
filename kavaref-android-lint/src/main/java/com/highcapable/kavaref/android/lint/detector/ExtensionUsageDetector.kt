@@ -31,10 +31,8 @@ import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.highcapable.kavaref.android.lint.DeclaredSymbol
 import com.highcapable.kavaref.android.lint.detector.extension.buildReplaceFix
-import com.highcapable.kavaref.android.lint.detector.extension.containsElement
 import com.highcapable.kavaref.android.lint.detector.extension.createKotlinOnlyUastHandler
 import com.highcapable.kavaref.android.lint.detector.extension.findClassForNameCall
-import com.highcapable.kavaref.android.lint.detector.extension.findParentCastExpression
 import com.highcapable.kavaref.android.lint.detector.extension.isMethodOf
 import com.highcapable.kavaref.android.lint.detector.extension.isNullableType
 import com.highcapable.kavaref.android.lint.detector.extension.isPassedAsUnitFunction
@@ -50,12 +48,16 @@ import com.intellij.psi.PsiClassType
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiVariable
+import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClassLiteralExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNullableType
+import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProjectionKind
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeElement
@@ -63,6 +65,7 @@ import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.uast.UBinaryExpression
 import org.jetbrains.uast.UBinaryExpressionWithType
+import org.jetbrains.uast.UBlockExpression
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UClassLiteralExpression
 import org.jetbrains.uast.UElement
@@ -73,6 +76,7 @@ import org.jetbrains.uast.UParenthesizedExpression
 import org.jetbrains.uast.UPrefixExpression
 import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.UResolvable
+import org.jetbrains.uast.UReturnExpression
 import org.jetbrains.uast.USimpleNameReferenceExpression
 import org.jetbrains.uast.USuperExpression
 import org.jetbrains.uast.UThisExpression
@@ -189,10 +193,9 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
                 ```kotlin
                 // Before
                 Array.newInstance(type, 0).javaClass
-                Class.forName(name)
                 Class.forName(name, initialize, loader)
-                Class.forName(name) as Class<Some>
-                runCatching { Class.forName(name) }.getOrNull()
+                Class.forName(name, initialize, loader) as Class<Some>
+                runCatching { Class.forName(name, initialize, loader) }.getOrNull()
                 Some::class.java
                 Some::class.javaObjectType
                 Some::class.java.isAssignableFrom(value.javaClass)
@@ -207,10 +210,9 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
 
                 // After
                 ArrayClass(type)
-                name.toClass()
-                name.toClass(loader, initialize)
-                name.toClass<Some>()
-                name.toClassOrNull()
+                name.toClass(initialize = initialize, loader = loader)
+                name.toClass<Some>(initialize = initialize, loader = loader)
+                name.toClassOrNull(initialize = initialize, loader = loader)
                 classOf<Some>()
                 classOf<Some>(primitiveType = false)
                 value.javaClass isSubclassOf Some::class.java
@@ -302,39 +304,42 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     }
 
     private fun UCallExpression.reportClassForName(context: JavaContext) {
-        if (methodName != JAVA_CLASS_FOR_NAME) return
-        val method = resolve() ?: return
-        if (!context.evaluator.isMemberInClass(method, JAVA_CLASS)) return
-        if (findParentCastExpression()?.containsElement(this) == true) return
-        // The form wrapped by "runCatching { ... }.getOrNull()" is reported by reportClassForNameOrNull.
-        if (enclosingRunCatchingGetOrNull() != null) return
-        val replacement = classForNameReplacement(TO_CLASS) ?: return
-
-        context.report(
-            issue = ISSUE,
-            scope = this,
-            location = context.getLocation(this),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with 'toClass'", replacement, TO_CLASS_IMPORT)
-        )
+        if (!isClassForName(context)) return
+        if (enclosingRunCatchingGetOrNull(context) != null) return
+        val cast = directCallExpression().uastParent as? UBinaryExpressionWithType
+        if (cast?.operationKind == UastBinaryExpressionWithTypeKind.TypeCast.INSTANCE && cast.extractValidClassTypeArgument() != null) return
+        reportClassLoading(context, this, TO_CLASS, classForNameReplacement(TO_CLASS))
     }
 
     private fun UBinaryExpressionWithType.reportClassForNameAsType(context: JavaContext) {
         if (operationKind != UastBinaryExpressionWithTypeKind.TypeCast.INSTANCE) return
         val call = operand.findClassForNameCall() ?: return
-        if (call.methodName != JAVA_CLASS_FOR_NAME) return
-        val method = call.resolve() ?: return
-        if (!context.evaluator.isMemberInClass(method, JAVA_CLASS)) return
-
+        if (!call.isClassForName(context)) return
         val typeText = extractValidClassTypeArgument() ?: return
-        val replacement = call.classForNameReplacement(TO_CLASS, typeText) ?: return
+        reportClassLoading(context, this, "$TO_CLASS<$typeText>", call.classForNameReplacement(TO_CLASS, typeText))
+    }
 
+    private fun UCallExpression.isClassForName(context: JavaContext) =
+        methodName == JAVA_CLASS_FOR_NAME && valueArgumentCount in setOf(1, 3) &&
+            resolve()?.let { context.evaluator.isMemberInClass(it, JAVA_CLASS) } == true
+
+    private fun UCallExpression.directCallExpression(): UExpression {
+        var expression: UExpression = (uastParent as? UQualifiedReferenceExpression)?.takeIf { it.selector == this } ?: this
+        while (expression.uastParent is UParenthesizedExpression) expression = expression.uastParent as UParenthesizedExpression
+        return expression
+    }
+
+    private fun reportClassLoading(context: JavaContext, scope: UExpression, functionName: String, replacement: String?) {
+        val message = if (replacement != null) "Can be replaced with `$replacement`" else "Consider using `String.$functionName()`"
         context.report(
             issue = ISSUE,
-            scope = this,
-            location = context.getLocation(this),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with '$TO_CLASS'", replacement, TO_CLASS_IMPORT)
+            scope = scope,
+            location = context.getLocation(scope),
+            message = message,
+            quickfixData = replacement?.let {
+                val importName = if (functionName == TO_CLASS_OR_NULL) TO_CLASS_OR_NULL_IMPORT else TO_CLASS_IMPORT
+                buildReplaceFix("Replace with '${functionName.substringBefore('<')}'", it, importName)
+            }
         )
     }
 
@@ -379,20 +384,32 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     }
 
     private fun UCallExpression.classForNameReplacement(functionName: String, typeText: String? = null): String? {
-        val className = valueArguments.firstOrNull()?.operandText() ?: return null
+        if (valueArgumentCount != 3) return null
+        if (!valueArguments[0].isDefinitelyNonNull() || !valueArguments[2].isDefinitelyNonNull()) return null
+        if (functionName == TO_CLASS_OR_NULL && valueArguments.any { !it.isStableClassLoadingArgument() || !it.isDefinitelyNonNull() }) return null
+        val className = valueArguments[0].operandText()
+        val initialize = valueArguments[1].sourcePsi?.text ?: return null
+        val loader = valueArguments[2].sourcePsi?.text ?: return null
         val typeParameter = typeText?.let { "<$it>" }.orEmpty()
-        val arguments = when (valueArguments.size) {
-            1 -> "()"
-            3 -> {
-                if ((valueArguments[2] as? ULiteralExpression)?.isNull == true) return null
-                val initialize = valueArguments[1].sourcePsi?.text ?: return null
-                val loader = valueArguments[2].sourcePsi?.text ?: return null
-                "($loader, $initialize)"
-            }
-            else -> return null
-        }
 
-        return "$className.$functionName$typeParameter$arguments"
+        // Named arguments keep Class.forName's name, initialize, loader evaluation order.
+        return "$className.$functionName$typeParameter(initialize = $initialize, loader = $loader)"
+    }
+
+    private fun UExpression.isDefinitelyNonNull(): Boolean {
+        val expression = sourcePsi as? KtExpression ?: return false
+        return analyze(expression) { expression.isDefinitelyNotNull }
+    }
+
+    private fun UExpression.isStableClassLoadingArgument(): Boolean {
+        val expression = unwrapParentheses()
+        if (expression is ULiteralExpression) return true
+        val reference = expression.sourcePsi as? KtNameReferenceExpression ?: return false
+        return when (val declaration = reference.references.firstNotNullOfOrNull { it.resolve() }) {
+            is KtParameter -> !declaration.hasValOrVar()
+            is KtProperty -> declaration.isLocal && !declaration.isVar && !declaration.hasDelegate() && declaration.getter == null
+            else -> false
+        }
     }
 
     private fun UQualifiedReferenceExpression.reportClassOf(context: JavaContext) {
@@ -642,24 +659,26 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     }
 
     private fun UQualifiedReferenceExpression.reportClassForNameOrNull(context: JavaContext) {
-        val call = selector as? UCallExpression ?: return
-        if (call.methodName != KOTLIN_RESULT_GET_OR_NULL || call.valueArgumentCount != 0) return
-        val runCatching = receiver as? UCallExpression ?: return
-        if (runCatching.methodName != KOTLIN_RUN_CATCHING) return
-        val lambda = runCatching.valueArguments.lastOrNull() as? ULambdaExpression ?: return
-        val forName = lambda.singleExpression()?.findClassForNameCall() ?: return
-        if (forName.methodName != JAVA_CLASS_FOR_NAME) return
-        val method = forName.resolve() ?: return
-        if (!context.evaluator.isMemberInClass(method, JAVA_CLASS)) return
-        val replacement = forName.classForNameReplacement(TO_CLASS_OR_NULL)?.let { wrapForParent(it) } ?: return
+        val forName = runCatchingClassForName(context) ?: return
+        val replacement = forName.classForNameReplacement(TO_CLASS_OR_NULL)?.let { wrapForParent(it) }
+        reportClassLoading(context, this, TO_CLASS_OR_NULL, replacement)
+    }
 
-        context.report(
-            issue = ISSUE,
-            scope = this,
-            location = context.getLocation(this),
-            message = "Can be replaced with `$replacement`",
-            quickfixData = buildReplaceFix("Replace with 'toClassOrNull'", replacement, TO_CLASS_OR_NULL_IMPORT)
-        )
+    private fun UQualifiedReferenceExpression.runCatchingClassForName(context: JavaContext): UCallExpression? {
+        val call = selector as? UCallExpression ?: return null
+        if (call.methodName != KOTLIN_RESULT_GET_OR_NULL || call.valueArgumentCount != 0) return null
+        if (call.resolve()?.containingClass?.qualifiedName != "kotlin.Result") return null
+        val runCatching = receiver.findClassForNameCall() ?: return null
+        if (runCatching.methodName != KOTLIN_RUN_CATCHING) return null
+        val method = runCatching.resolve() ?: return null
+        if (method.containingClass?.qualifiedName != "kotlin.ResultKt") return null
+        if (method.parameterList.parametersCount != 1 && runCatching.receiver != null) return null
+        val lambda = runCatching.valueArguments.singleOrNull() as? ULambdaExpression ?: return null
+        // Explicit returns carry control flow that a whole-wrapper replacement must not remove.
+        val result = (lambda.body as? UBlockExpression)?.expressions?.singleOrNull() ?: lambda.body
+        if (result is UReturnExpression && result.sourcePsi != null) return null
+        val forName = lambda.singleExpression()?.findClassForNameCall() ?: return null
+        return forName.takeIf { it.isClassForName(context) }
     }
 
     private fun UQualifiedReferenceExpression.reportGenericSuperclassTypeArguments(context: JavaContext) {
@@ -687,14 +706,10 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
         return cast.operand
     }
 
-    private fun UCallExpression.enclosingRunCatchingGetOrNull(): UQualifiedReferenceExpression? {
+    private fun UCallExpression.enclosingRunCatchingGetOrNull(context: JavaContext): UQualifiedReferenceExpression? {
         val lambda = generateSequence(uastParent) { it.uastParent }.firstOrNull { it is ULambdaExpression } as? ULambdaExpression ?: return null
-        if (lambda.singleExpression()?.findClassForNameCall() != this) return null
         val runCatching = lambda.uastParent as? UCallExpression ?: return null
-        if (runCatching.methodName != KOTLIN_RUN_CATCHING) return null
-        val qualified = runCatching.uastParent as? UQualifiedReferenceExpression ?: return null
-        val getOrNull = qualified.selector as? UCallExpression ?: return null
-
-        return qualified.takeIf { qualified.receiver == runCatching && getOrNull.methodName == KOTLIN_RESULT_GET_OR_NULL }
+        val qualified = runCatching.directCallExpression().uastParent as? UQualifiedReferenceExpression ?: return null
+        return qualified.takeIf { it.runCatchingClassForName(context) == this }
     }
 }
