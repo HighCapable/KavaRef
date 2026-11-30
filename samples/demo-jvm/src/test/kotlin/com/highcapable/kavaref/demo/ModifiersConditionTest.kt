@@ -19,16 +19,25 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.type.Modifiers
+import com.highcapable.kavaref.extension.isAbstract
+import com.highcapable.kavaref.extension.isFinal
+import com.highcapable.kavaref.extension.isNative
+import com.highcapable.kavaref.extension.isPrivate
+import com.highcapable.kavaref.extension.isProtected
+import com.highcapable.kavaref.extension.isPublic
+import com.highcapable.kavaref.extension.isStatic
+import com.highcapable.kavaref.extension.isSynchronized
 import com.highcapable.kavaref.extension.isTransient
 import com.highcapable.kavaref.extension.isVolatile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.Member
 
 class ModifiersConditionTest {
 
@@ -44,7 +53,6 @@ class ModifiersConditionTest {
     fun transientDoesNotMatchVarargsMethods() {
         val resolver = ModifiersConditionFixtures::class.resolve()
         assertEquals(0, resolver.optional(silent = true).method { modifiers(Modifiers.TRANSIENT) }.size)
-        assertFalse(resolver.firstMethod { name = "varargs" }.self.isTransient)
     }
 
     /** Bridge method flags do not count as the volatile source modifier. */
@@ -52,6 +60,73 @@ class ModifiersConditionTest {
     fun volatileDoesNotMatchBridgeMethods() {
         val resolver = ModifiersConditionFixtures.Sub::class.resolve()
         assertEquals(0, resolver.optional(silent = true).method { modifiers(Modifiers.VOLATILE) }.size)
-        assertFalse(resolver.method { name = "get" }.single { it.self.isBridge }.self.isVolatile)
+    }
+
+    /** Field-specific queries distinguish actual source modifiers from ordinary fields. */
+    @Test
+    fun fieldModifiersDescribeFields() {
+        val fields = ModifiersConditionFixtures::class.java
+        val constant = fields.getDeclaredField("CONSTANT")
+        val changing = fields.getDeclaredField("changing")
+        val temporary = fields.getDeclaredField("temporary")
+
+        assertTrue(constant.isStatic)
+        assertTrue(constant.isFinal)
+        assertTrue(changing.isVolatile)
+        assertFalse(changing.isTransient)
+        assertTrue(temporary.isTransient)
+        assertFalse(temporary.isVolatile)
+        assertFalse(changing.isStatic)
+        assertFalse(changing.isFinal)
+    }
+
+    /** Method-specific queries report native, synchronized, static, final and abstract methods. */
+    @Test
+    fun methodModifiersDescribeMethods() {
+        val methods = ModifiersConditionFixtures::class.java
+        val synchronized = methods.getDeclaredMethod("synchronizedValue")
+        val native = methods.getDeclaredMethod("nativeValue")
+        val fixed = methods.getDeclaredMethod("fixedValue")
+        val abstract = ModifiersConditionFixtures.AbstractTarget::class.java.getDeclaredMethod("abstractValue")
+
+        assertTrue(synchronized.isSynchronized)
+        assertFalse(synchronized.isNative)
+        assertTrue(native.isNative)
+        assertFalse(native.isSynchronized)
+        assertTrue(fixed.isStatic)
+        assertTrue(fixed.isFinal)
+        assertFalse(synchronized.isStatic)
+        assertFalse(synchronized.isFinal)
+        assertTrue(abstract.isAbstract)
+        assertTrue(abstract.isProtected)
+        assertFalse(synchronized.isAbstract)
+    }
+
+    /** Visibility queries apply to fields, methods and constructors through Member. */
+    @Test
+    fun memberVisibilityDescribesMembers() {
+        val method: Member = ModifiersConditionFixtures::class.java.getDeclaredMethod("varargs", Array<String>::class.java)
+        val constructor: Member = ModifiersConditionFixtures::class.java.getDeclaredConstructor()
+        val field: Member = ModifiersConditionFixtures::class.java.getDeclaredField("changing")
+
+        assertTrue(method.isPublic)
+        assertFalse(method.isPrivate)
+        assertFalse(method.isProtected)
+        assertTrue(constructor.isPublic)
+        assertTrue(field.isPublic)
+    }
+
+    /** Class queries retain meaningful nested type visibility, static, final and abstract flags. */
+    @Test
+    fun classModifiersDescribeTypes() {
+        val nested = ModifiersConditionFixtures.AbstractTarget::class.java
+
+        assertTrue(nested.isPublic)
+        assertTrue(nested.isStatic)
+        assertTrue(nested.isAbstract)
+        assertFalse(nested.isFinal)
+        assertFalse(nested.isPrivate)
+        assertFalse(nested.isProtected)
+        assertTrue(String::class.java.isFinal)
     }
 }

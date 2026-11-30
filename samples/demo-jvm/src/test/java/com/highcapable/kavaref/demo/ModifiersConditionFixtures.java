@@ -19,10 +19,9 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo;
 
-@SuppressWarnings("unused")
+@SuppressWarnings("ALL")
 public class ModifiersConditionFixtures {
 
     public void varargs(String... args) {
@@ -39,5 +38,21 @@ public class ModifiersConditionFixtures {
         public String get() {
             return "sub";
         }
+    }
+
+    public static final int CONSTANT = 1;
+    public volatile int changing;
+    public transient int temporary;
+
+    public synchronized void synchronizedValue() {
+    }
+
+    public native void nativeValue();
+
+    public static final void fixedValue() {
+    }
+
+    public abstract static class AbstractTarget {
+        protected abstract void abstractValue();
     }
 }

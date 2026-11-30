@@ -19,20 +19,40 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo.android;
 
-@SuppressWarnings("unused")
+@SuppressWarnings("ALL")
 public class ModifiersConditionFixtures {
 
-    public void varargs(String... args) {}
+    public void varargs(String... args) {
+    }
 
     public static class Base<T> {
-        public T get() { return null; }
+        public T get() {
+            return null;
+        }
     }
 
     public static class Sub extends Base<String> {
         @Override
-        public String get() { return "sub"; }
+        public String get() {
+            return "sub";
+        }
+    }
+
+    public static final int CONSTANT = 1;
+    public volatile int changing;
+    public transient int temporary;
+
+    public synchronized void synchronizedValue() {
+    }
+
+    public native void nativeValue();
+
+    public static final void fixedValue() {
+    }
+
+    public abstract static class AbstractTarget {
+        protected abstract void abstractValue();
     }
 }
