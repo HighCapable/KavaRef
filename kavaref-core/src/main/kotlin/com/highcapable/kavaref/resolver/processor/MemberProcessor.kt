@@ -127,6 +127,8 @@ object MemberProcessor {
         }
 
         val context = ResolveContext(configuration)
+        validateTypes(context, condition)
+
         return when (condition) {
             is MethodCondition -> resolveInClass(context, condition, configuration) { declaringClass ->
                 methodFilters(context, condition, configuration, declaringClass)
@@ -496,6 +498,46 @@ object MemberProcessor {
         size: (T) -> Int
     ) = filter(configuration, name, name.takeIf { it in condition.emptyConditions }) { _, value -> size(value) == 0 }
         .filter(configuration, notName, notName.takeIf { it in condition.emptyConditions }) { _, value -> size(value) > 0 }
+
+    /** Validate fixed types before member enumeration so filtering cannot hide invalid conditions. */
+    private fun validateTypes(context: ResolveContext, condition: MemberCondition<*, *, *>) {
+        condition.annotations.forEach { it.toTypeClass(context, noVague = "Member: annotations") }
+        condition.annotationsNot.forEach { it.toTypeClass(context, noVague = "Member: annotationsNot") }
+
+        if (condition is ExecutableCondition) {
+            condition.parameters.forEach { it.toTypeClass(context) }
+            condition.parametersNot.forEach { it.toTypeClass(context) }
+            condition.exceptionTypes.forEach { it.toTypeClass(context) }
+            condition.exceptionTypesNot.forEach { it.toTypeClass(context) }
+            condition.parameterAnnotations.forEach { types ->
+                types.forEach { it.toTypeClass(context, noVague = "Executable: parameterAnnotations") }
+            }
+            condition.parameterAnnotationsNot.forEach { types ->
+                types.forEach { it.toTypeClass(context, noVague = "Executable: parameterAnnotationsNot") }
+            }
+            condition.annotatedReturnType.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReturnType") }
+            condition.annotatedReturnTypeNot.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReturnTypeNot") }
+            condition.annotatedReceiverType.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReceiverType") }
+            condition.annotatedReceiverTypeNot.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReceiverTypeNot") }
+            condition.annotatedParameterTypes.forEach { types ->
+                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedParameterTypes") }
+            }
+            condition.annotatedParameterTypesNot.forEach { types ->
+                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedParameterTypesNot") }
+            }
+            condition.annotatedExceptionTypes.forEach { types ->
+                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedExceptionTypes") }
+            }
+            condition.annotatedExceptionTypesNot.forEach { types ->
+                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedExceptionTypesNot") }
+            }
+        }
+
+        when (condition) {
+            is MethodCondition -> condition.returnType?.toTypeClass(context, noVague = "Method: returnType")
+            is FieldCondition -> condition.type?.toTypeClass(context, noVague = "Field: type")
+        }
+    }
 
     private fun compareElementTypes(
         context: ResolveContext,
