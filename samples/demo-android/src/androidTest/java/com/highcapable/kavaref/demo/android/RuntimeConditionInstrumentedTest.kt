@@ -42,6 +42,7 @@ class RuntimeConditionInstrumentedTest {
 
     private val resolver = RuntimeConditionFixtures::class.resolve()
 
+    /** Runtime condition exceptions reject affected fields without excluding valid matches. */
     @Test
     fun conditionExceptionIsNotMatched() {
         val typeMatched = resolver.field { type { it.componentType.name == "java.lang.String" } }.map { it.self.name }
@@ -50,6 +51,7 @@ class RuntimeConditionInstrumentedTest {
         assertEquals(listOf("items"), genericMatched)
     }
 
+    /** Normal lookup failures report runtime condition exceptions grouped by condition with stack traces. */
     @Test
     fun conditionExceptionsAreReportedWhenNotOptional() {
         val exception = assertThrows(NoSuchMethodException::class.java) {
@@ -74,6 +76,7 @@ class RuntimeConditionInstrumentedTest {
         assertTrue(message, message.contains("java.lang.NullPointerException") && message.contains("\tat "))
     }
 
+    /** Optional lookups log runtime condition exceptions unless silent mode is enabled. */
     @Test
     fun conditionExceptionsAreLoggedWhenOptional() {
         val logs = captureLogs { resolver.optional().method { returnType { it.componentType.name == "x" } } }
@@ -85,6 +88,7 @@ class RuntimeConditionInstrumentedTest {
         assertTrue(captureLogs { resolver.optional(silent = true).method { returnType { it.componentType.name == "x" } } }.isEmpty())
     }
 
+    /** Lookup failure reports distinguish successful, throwing, and nonmatching runtime conditions. */
     @Test
     fun runtimeConditionStatesAreMarked() {
         val exception = assertThrows(NoSuchMethodException::class.java) {

@@ -37,6 +37,7 @@ class ResolverTest {
 
     private val resolver = ResolverFixtures::class.resolve()
 
+    /** Object resolution uses the receiver instance, including Class objects. */
     @Test
     fun asResolverUsesReceiverAsInstance() {
         val clazz: Any = ResolverFixtures::class.java
@@ -44,6 +45,7 @@ class ResolverTest {
         assertEquals("KavaRef", File("KavaRef").asResolver().firstMethod { name = "getName"; emptyParameters() }.invoke())
     }
 
+    /** Private members remain callable after repeated accessibility requests. */
     @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
@@ -52,6 +54,7 @@ class ResolverTest {
         assertTrue(method.self.makeAccessible())
     }
 
+    /** Typed accessors invoke methods, read fields and create instances with generic return types. */
     @Test
     fun typedInvokeAndGetWorkWithClassTypeParameters() {
         val method = resolver.firstMethod { name = "staticValue" }

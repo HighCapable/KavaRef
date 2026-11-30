@@ -39,30 +39,35 @@ import kotlin.concurrent.thread
 
 class ClassLoadingTest {
 
+    /** Loading a class without initialization leaves its static initializer unexecuted. */
     @Test
     fun toClassDoesNotInitializeByDefault() {
         ClassLoadingFixtures.ToClassDefaultTarget::class.java.name.toClass()
         assertFalse(ClassLoadingFixtures.InitFlags.toClassDefaultInitialized)
     }
 
+    /** Explicit initialization executes the target class static initializer. */
     @Test
     fun toClassInitializesWhenRequested() {
         ClassLoadingFixtures.ToClassExplicitTarget::class.java.name.toClass(initialize = true)
         assertTrue(ClassLoadingFixtures.InitFlags.toClassExplicitInitialized)
     }
 
+    /** Class candidates skip missing names and load a valid class with the default loader. */
     @Test
     fun variousClassLoadsWithoutLoader() {
         val name = ClassLoadingFixtures::class.java.name
         assertEquals(ClassLoadingFixtures::class.java, VariousClass("com.example.Missing", name).loadOrNull())
     }
 
+    /** Loading a class candidate does not initialize it by default. */
     @Test
     fun variousClassDoesNotInitializeByDefault() {
         VariousClass(ClassLoadingFixtures.VariousClassTarget::class.java.name).load()
         assertFalse(ClassLoadingFixtures.InitFlags.variousClassInitialized)
     }
 
+    /** Typed loading returns the matching class and null for missing class names. */
     @Test
     fun typedClassLoadingWorksWithClassTypeParameters() {
         val name = String::class.java.name
@@ -76,6 +81,7 @@ class ClassLoadingTest {
         assertEquals(String::class.java, loader.typeToClassOrNull(String::class.java))
     }
 
+    /** Typed lazy loading returns the matching class or null for a missing class. */
     @Test
     fun typedLazyClassWorksWithClassTypeParameters() {
         val loader = TypedLoader<CharSequence>()
@@ -85,6 +91,7 @@ class ClassLoadingTest {
         assertNull(missing)
     }
 
+    /** Repeated nullable lazy access attempts to load a missing class only once. */
     @Test
     fun nullableLazyClassLoadsMissingClassOnce() {
         val loader = CountingClassLoader()
@@ -93,6 +100,7 @@ class ClassLoadingTest {
         assertEquals(1, loader.count.get())
     }
 
+    /** Concurrent lazy access loads the class once and returns the same class to every caller. */
     @Test
     fun lazyClassLoadsOnceOnConcurrentAccess() {
         val loader = CountingClassLoader()

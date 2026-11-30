@@ -35,12 +35,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ModifiersConditionInstrumentedTest {
 
+    /** A public modifier condition matches a public varargs method. */
     @Test
     fun modifiersMatchDeclaredModifiers() {
         val methods = ModifiersConditionFixtures::class.resolve().method { name = "varargs"; modifiers(Modifiers.PUBLIC) }
         assertEquals(1, methods.size)
     }
 
+    /** Varargs methods do not match transient conditions or report themselves as transient. */
     @Test
     fun transientDoesNotMatchVarargsMethods() {
         val resolver = ModifiersConditionFixtures::class.resolve()
@@ -48,6 +50,7 @@ class ModifiersConditionInstrumentedTest {
         assertFalse(resolver.firstMethod { name = "varargs" }.self.isTransient)
     }
 
+    /** Bridge methods do not match volatile conditions or report themselves as volatile. */
     @Test
     fun volatileDoesNotMatchBridgeMethods() {
         val resolver = ModifiersConditionFixtures.Sub::class.resolve()

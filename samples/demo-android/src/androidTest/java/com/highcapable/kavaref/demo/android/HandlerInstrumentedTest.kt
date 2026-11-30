@@ -109,6 +109,7 @@ class HandlerInstrumentedTest {
         override fun invoke(method: Method, instance: Any?, args: Array<out Any?>) = error("failed")
     }
 
+    /** Method handlers receive the accessible method, bound instance, and invocation arguments. */
     @Test
     fun methodHandlerReceivesMemberInstanceAndArguments() {
         val handler = RecordingMethodHandler()
@@ -120,6 +121,7 @@ class HandlerInstrumentedTest {
         assertTrue(handler.accessible)
     }
 
+    /** Regular, typed, and quiet invocations return the method handler result. */
     @Test
     fun methodHandlerResultIsReturned() {
         val resolver = greet().of(target).withHandler(RecordingMethodHandler(result = "handled"))
@@ -128,6 +130,7 @@ class HandlerInstrumentedTest {
         assertEquals("handled", resolver.invokeQuietly<String>("hi "))
     }
 
+    /** Handler failures propagate during regular invocation and return null during quiet invocation. */
     @Test
     fun methodHandlerFailureIsIgnoredQuietly() {
         val resolver = greet().of(target).withHandler(FailingMethodHandler)
@@ -135,6 +138,7 @@ class HandlerInstrumentedTest {
         assertNull(resolver.invokeQuietly("hi "))
     }
 
+    /** Attaching a handler creates a new resolver without changing the original invocation. */
     @Test
     fun withHandlerReturnsNewResolverAndKeepsOriginal() {
         val original = greet().of(target)
@@ -144,6 +148,7 @@ class HandlerInstrumentedTest {
         assertEquals("handled", derived.invoke("hi "))
     }
 
+    /** The latest attached handler handles invocation instead of the previous handler. */
     @Test
     fun withHandlerReplacesPreviousHandler() {
         val first = RecordingMethodHandler(result = "first")
@@ -153,6 +158,7 @@ class HandlerInstrumentedTest {
         assertNull(first.method)
     }
 
+    /** Attaching a handler preserves the bound instance and prevents rebinding. */
     @Test
     fun withHandlerKeepsInstanceThatCannotBeSetAgain() {
         val resolver = greet().of(target).withHandler(RecordingMethodHandler())
@@ -160,6 +166,7 @@ class HandlerInstrumentedTest {
         assertThrows(IllegalStateException::class.java) { resolver.of(other) }
     }
 
+    /** A copied method resolver keeps its handler and can bind another instance. */
     @Test
     fun copyKeepsHandlerWithoutInstance() {
         val handler = RecordingMethodHandler()
@@ -168,6 +175,7 @@ class HandlerInstrumentedTest {
         assertSame(other, handler.instance)
     }
 
+    /** Field handlers receive writes and regular or typed reads with the bound instance. */
     @Test
     fun fieldHandlerReceivesGetAndSet() {
         val handler = RecordingFieldHandler()
@@ -179,6 +187,7 @@ class HandlerInstrumentedTest {
         assertSame(target, handler.instance)
     }
 
+    /** Static field handlers receive a null instance. */
     @Test
     fun fieldHandlerReceivesNullInstanceForStaticField() {
         val handler = RecordingFieldHandler()
@@ -186,6 +195,7 @@ class HandlerInstrumentedTest {
         assertNull(handler.instance)
     }
 
+    /** A copied field resolver keeps its handler and can bind another instance. */
     @Test
     fun fieldCopyKeepsHandlerWithoutInstance() {
         val handler = RecordingFieldHandler()
@@ -194,6 +204,7 @@ class HandlerInstrumentedTest {
         assertSame(other, handler.instance)
     }
 
+    /** Constructor handlers receive accessibility requests and arguments, including after copying. */
     @Test
     fun constructorHandlerReceivesConstructorAndArguments() {
         val handler = RecordingConstructorHandler()
@@ -207,6 +218,7 @@ class HandlerInstrumentedTest {
         assertEquals(listOf("typed"), handler.args)
     }
 
+    /** Skipping accessibility checks leaves private method invocation inaccessible. */
     @Test
     fun requireAccessibleCanBeSkipped() {
         val hidden = HandlerFixtures.Target::class.resolve().firstMethod { name = "hidden" }.of(target)

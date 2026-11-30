@@ -49,6 +49,7 @@ class ExtensionUsageDetectorTest {
         )
     }
 
+    /** Class loading suggestions skip unsupported casts, safe casts and explicit bootstrap loaders. */
     @Test
     fun classForNameSkipsInvalidCastTargetsSafeCastsAndBootstrapNullLoader() {
         lint()
@@ -83,6 +84,7 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
+    /** Class loading and array suggestions retain Kotlin receiver and cast syntax. */
     @Test
     fun classForNameAndArrayNewInstancePreserveKotlinSyntaxInFixes() {
         lint()
@@ -128,6 +130,7 @@ class ExtensionUsageDetectorTest {
             )
     }
 
+    /** Class literal suggestions skip Nothing and generic inner classes but include static nested classes. */
     @Test
     fun classOfSkipsNothingAndInnerClassOfGenericOuterButReportsStaticNested() {
         lint()
@@ -166,6 +169,7 @@ class ExtensionUsageDetectorTest {
             )
     }
 
+    /** Assignability fixes add parentheses when nested inside infix expressions. */
     @Test
     fun isAssignableFromWrapsInfixReplacementInsideInfixParents() {
         lint()
@@ -214,6 +218,7 @@ class ExtensionUsageDetectorTest {
             )
     }
 
+    /** Modifier suggestions skip Class interface checks while reporting supported public checks. */
     @Test
     fun modifierIsInterfaceOnClassIsSkippedWhileSupportedModifierIsReported() {
         lint()

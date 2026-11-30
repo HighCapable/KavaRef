@@ -40,6 +40,7 @@ class ResolverInstrumentedTest {
 
     private val resolver = ResolverFixtures::class.resolve()
 
+    /** Instance resolvers use the receiver itself, including when it is a Class object. */
     @Test
     fun asResolverUsesReceiverAsInstance() {
         val clazz: Any = ResolverFixtures::class.java
@@ -47,6 +48,7 @@ class ResolverInstrumentedTest {
         assertEquals("KavaRef", File("KavaRef").asResolver().firstMethod { name = "getName"; emptyParameters() }.invoke())
     }
 
+    /** Private methods remain invocable and repeated accessibility requests succeed. */
     @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
@@ -55,6 +57,7 @@ class ResolverInstrumentedTest {
         assertTrue(method.self.makeAccessible())
     }
 
+    /** Typed invocation, field reads, and construction accept class type parameters in regular and quiet calls. */
     @Test
     fun typedInvokeAndGetWorkWithClassTypeParameters() {
         val method = resolver.firstMethod { name = "staticValue" }

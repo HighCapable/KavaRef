@@ -38,12 +38,14 @@ class ConditionReuseTest {
 
     private fun throwingOnly() = MethodCondition<ConditionReuseFixtures>().emptyExceptionTypesNot()
 
+    /** Copying a condition preserves its member filters. */
     @Test
     fun copyKeepsConditions() {
         assertEquals(listOf("staticValue"), names(staticOnly().copy()))
         assertEquals(listOf("throwing"), names(throwingOnly().copy()))
     }
 
+    /** Merging conditions preserves the source member filters. */
     @Test
     fun mergeWithKeepsConditions() {
         assertEquals(listOf("staticValue"), names(MethodCondition<ConditionReuseFixtures>().also { it mergeWith staticOnly() }))

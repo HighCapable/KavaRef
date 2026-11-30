@@ -26,6 +26,7 @@ import org.junit.Test
 
 class ExampleUnitTest {
 
+    /** Adding two and two yields four. */
     @Test
     fun addition_isCorrect() {
         assertEquals(4, 2 + 2)

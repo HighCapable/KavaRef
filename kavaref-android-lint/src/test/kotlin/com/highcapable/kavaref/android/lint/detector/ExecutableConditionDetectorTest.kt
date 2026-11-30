@@ -108,6 +108,7 @@ class ExecutableConditionDetectorTest {
         )
     }
 
+    /** Empty condition calls suggest and apply their matching empty-condition functions. */
     @Test
     fun emptyArgumentsWithExactCounterpartSuggestsEmptyFunction() {
         lint()
@@ -158,6 +159,7 @@ class ExecutableConditionDetectorTest {
             )
     }
 
+    /** Empty calls without an empty-condition counterpart are reported and deleted. */
     @Test
     fun emptyArgumentsWithoutCounterpartDeletesNoOpCallInsteadOfWrongEmptyParameters() {
         lint()
@@ -213,6 +215,7 @@ class ExecutableConditionDetectorTest {
             )
     }
 
+    /** Unsupported annotation conditions produce only the platform error when arguments are empty. */
     @Test
     fun unsupportedAnnotatedConditionWithZeroArgumentsDoesNotDoubleReport() {
         lint()
@@ -251,6 +254,7 @@ class ExecutableConditionDetectorTest {
             )
     }
 
+    /** Unsupported Java condition getter calls are reported and removed by the fix. */
     @Test
     fun javaUnsupportedGetterCallIsReportedAndFixed() {
         lint()

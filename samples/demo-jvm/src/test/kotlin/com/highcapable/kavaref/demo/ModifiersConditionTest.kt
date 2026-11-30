@@ -32,12 +32,14 @@ import org.junit.Test
 
 class ModifiersConditionTest {
 
+    /** Modifier conditions match declared public methods. */
     @Test
     fun modifiersMatchDeclaredModifiers() {
         val methods = ModifiersConditionFixtures::class.resolve().method { name = "varargs"; modifiers(Modifiers.PUBLIC) }
         assertEquals(1, methods.size)
     }
 
+    /** Varargs method flags do not count as the transient source modifier. */
     @Test
     fun transientDoesNotMatchVarargsMethods() {
         val resolver = ModifiersConditionFixtures::class.resolve()
@@ -45,6 +47,7 @@ class ModifiersConditionTest {
         assertFalse(resolver.firstMethod { name = "varargs" }.self.isTransient)
     }
 
+    /** Bridge method flags do not count as the volatile source modifier. */
     @Test
     fun volatileDoesNotMatchBridgeMethods() {
         val resolver = ModifiersConditionFixtures.Sub::class.resolve()

@@ -35,6 +35,7 @@ class EmptyConditionTest {
     private fun names(condition: MethodCondition<EmptyConditionFixtures>.() -> Unit) =
         EmptyConditionFixtures::class.resolve().optional(silent = true).method(condition).map { it.self.name }.sorted()
 
+    /** Empty and nonempty annotation conditions distinguish annotated members. */
     @Test
     fun emptyAnnotationsMatchMembersWithoutAnnotations() {
         assertTrue("plain" in names { emptyAnnotations() })
@@ -42,12 +43,14 @@ class EmptyConditionTest {
         assertEquals(listOf("annotated"), names { emptyAnnotationsNot() })
     }
 
+    /** Empty and nonempty type parameter conditions distinguish generic executables. */
     @Test
     fun emptyTypeParametersMatchNonGenericExecutables() {
         assertEquals(listOf("generic", "throwingGeneric"), names { emptyTypeParametersNot() })
         assertTrue(names { emptyTypeParameters() }.none { it == "generic" || it == "throwingGeneric" })
     }
 
+    /** Empty and nonempty exception conditions distinguish throwing executables. */
     @Test
     fun emptyExceptionTypesMatchExecutablesWithoutExceptions() {
         assertEquals(throwing, names { emptyExceptionTypesNot() })

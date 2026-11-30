@@ -35,6 +35,9 @@ public class TypeConditionFixtures {
     public void mixed(Object first, String second) {
     }
 
+    public void exceptions() throws IllegalArgumentException, IllegalStateException {
+    }
+
     public void unbounded(List<?> list) {
     }
 
