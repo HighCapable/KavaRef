@@ -19,27 +19,70 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo.android;
 
-@SuppressWarnings("unused")
+@SuppressWarnings("ALL")
 public class ClassLoadingFixtures {
 
     public static class InitFlags {
         public static boolean toClassDefaultInitialized = false;
         public static boolean toClassExplicitInitialized = false;
         public static boolean variousClassInitialized = false;
+        public static boolean fallbackInitialized = false;
+        public static boolean lazyFallbackInitialized = false;
     }
 
     public static class ToClassDefaultTarget {
-        static { InitFlags.toClassDefaultInitialized = true; }
+        static {
+            InitFlags.toClassDefaultInitialized = true;
+        }
     }
 
     public static class ToClassExplicitTarget {
-        static { InitFlags.toClassExplicitInitialized = true; }
+        static {
+            InitFlags.toClassExplicitInitialized = true;
+        }
     }
 
     public static class VariousClassTarget {
-        static { InitFlags.variousClassInitialized = true; }
+        static {
+            InitFlags.variousClassInitialized = true;
+        }
+    }
+
+    public static class FailingLoadTarget {
+        static {
+            if (true) throw new IllegalStateException("load initialization failed");
+        }
+    }
+
+    public static class FailingFallbackTarget {
+        static {
+            if (true) throw new IllegalStateException("fallback initialization failed");
+        }
+    }
+
+    public static class FailingLazyTarget {
+        static {
+            if (true) throw new IllegalStateException("lazy initialization failed");
+        }
+    }
+
+    public static class FailingLazyFallbackTarget {
+        static {
+            if (true) throw new IllegalStateException("lazy fallback initialization failed");
+        }
+    }
+
+    public static class FallbackTarget {
+        static {
+            InitFlags.fallbackInitialized = true;
+        }
+    }
+
+    public static class LazyFallbackTarget {
+        static {
+            InitFlags.lazyFallbackInitialized = true;
+        }
     }
 }

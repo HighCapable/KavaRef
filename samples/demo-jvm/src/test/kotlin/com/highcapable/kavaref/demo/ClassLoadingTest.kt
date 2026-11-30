@@ -19,7 +19,6 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.extension.VariousClass
@@ -30,6 +29,7 @@ import com.highcapable.kavaref.extension.toClassOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Type
@@ -114,6 +114,71 @@ class ClassLoadingTest {
         threads.forEach { it.join() }
         assertEquals(1, loader.count.get())
         assertEquals(listOf(ClassLoadingFixtures::class.java), results.distinct())
+    }
+
+    /** Initialization failures return null, including repeated and typed loads. */
+    @Test
+    fun variousClassReturnsNullWhenInitializationFails() {
+        val target = ClassLoadingFixtures.FailingLoadTarget::class.java
+        val candidates = VariousClass("com.example.Missing", target.name)
+
+        assertEquals(target, candidates.loadOrNull(initialize = false))
+        assertNull(candidates.loadOrNull(initialize = true))
+        assertNull(candidates.loadOrNull<Any>(initialize = true))
+    }
+
+    /** Candidates with failed initializers are skipped and the selected fallback is initialized. */
+    @Test
+    fun variousClassInitializesFallbackAfterFailure() {
+        val target = ClassLoadingFixtures.FallbackTarget::class.java
+        val candidates = VariousClass(ClassLoadingFixtures.FailingFallbackTarget::class.java.name, target.name)
+
+        assertEquals(target, candidates.loadOrNull(initialize = true))
+        assertTrue(ClassLoadingFixtures.InitFlags.fallbackInitialized)
+        assertEquals(target, candidates.load(initialize = true))
+        assertEquals(target, candidates.loadOrNull<Any>(initialize = true))
+    }
+
+    /** Nullable lazy loading caches null when candidate initialization fails. */
+    @Test
+    fun nullableLazyClassCachesInitializationFailure() {
+        val candidates = VariousClass(ClassLoadingFixtures.FailingLazyTarget::class.java.name)
+        var loaderRequests = 0
+        val missing by lazyClassOrNull(candidates, initialize = true, loader = {
+            loaderRequests++
+            ClassLoadingFixtures::class.java.classLoader
+        })
+
+        repeat(3) { assertNull(missing) }
+        assertEquals(1, loaderRequests)
+    }
+
+    /** Nullable typed lazy loading initializes and caches a fallback after a failed candidate. */
+    @Test
+    fun nullableLazyClassCachesInitializedFallback() {
+        val target = ClassLoadingFixtures.LazyFallbackTarget::class.java
+        val candidates = VariousClass(ClassLoadingFixtures.FailingLazyFallbackTarget::class.java.name, target.name)
+        var loaderRequests = 0
+        val matched by lazyClassOrNull<Any>(candidates, initialize = true, loader = {
+            loaderRequests++
+            ClassLoadingFixtures::class.java.classLoader
+        })
+
+        repeat(3) { assertEquals(target, matched) }
+        assertTrue(ClassLoadingFixtures.InitFlags.lazyFallbackInitialized)
+        assertEquals(1, loaderRequests)
+    }
+
+    /** Empty or missing candidates return null and the non-null loading entry throws. */
+    @Test
+    fun variousClassHandlesNoLoadableCandidates() {
+        val empty = VariousClass()
+        val missing = VariousClass("com.example.Missing")
+
+        assertNull(empty.loadOrNull(initialize = true))
+        assertNull(missing.loadOrNull(initialize = true))
+        assertThrows(NoClassDefFoundError::class.java) { empty.load(initialize = true) }
+        assertThrows(NoClassDefFoundError::class.java) { missing.load(initialize = true) }
     }
 
     /** A [ClassLoader] that counts the loading attempts, each attempt takes a while to expose concurrent loading. */
