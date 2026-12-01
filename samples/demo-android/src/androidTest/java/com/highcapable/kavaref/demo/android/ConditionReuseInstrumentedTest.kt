@@ -31,6 +31,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Copied and merged conditions retain modifier and exception filters.
+ */
 @RunWith(AndroidJUnit4::class)
 class ConditionReuseInstrumentedTest {
 
@@ -41,14 +44,12 @@ class ConditionReuseInstrumentedTest {
 
     private fun throwingOnly() = MethodCondition<ConditionReuseFixtures>().emptyExceptionTypesNot()
 
-    /** Copied conditions retain modifier and nonempty exception filters. */
     @Test
     fun copyKeepsConditions() {
         assertEquals(listOf("staticValue"), names(staticOnly().copy()))
         assertEquals(listOf("throwing"), names(throwingOnly().copy()))
     }
 
-    /** Merged conditions retain modifier and nonempty exception filters. */
     @Test
     fun mergeWithKeepsConditions() {
         assertEquals(listOf("staticValue"), names(MethodCondition<ConditionReuseFixtures>().also { it mergeWith staticOnly() }))

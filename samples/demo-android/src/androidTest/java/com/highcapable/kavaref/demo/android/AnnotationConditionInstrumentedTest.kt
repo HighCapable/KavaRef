@@ -30,6 +30,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Annotation conditions match exact sets and default values, and reject missing or vague types.
+ */
 @RunWith(AndroidJUnit4::class)
 class AnnotationConditionInstrumentedTest {
 
@@ -52,7 +55,6 @@ class AnnotationConditionInstrumentedTest {
         { name = "both"; annotations(AnnotationConditionFixtures.First::class, type) }
     )
 
-    /** Annotation class names are validated regardless of counts and earlier mismatches. */
     @Test
     fun unresolvedAnnotationTypesThrowAcrossShortCircuitBoundaries() {
         val conditions = annotationConditions("com.example.Missing")
@@ -62,7 +64,6 @@ class AnnotationConditionInstrumentedTest {
         }
     }
 
-    /** Missing annotation classes cannot make positive or negative optional conditions match. */
     @Test
     fun unresolvedAnnotationTypesDoNotMatchInOptionalMode() {
         val conditions = annotationConditions("com.example.Missing")
@@ -70,7 +71,6 @@ class AnnotationConditionInstrumentedTest {
         conditions.forEach { condition -> assertEquals(emptyList<String>(), names(condition)) }
     }
 
-    /** Vague annotation types are invalid in both normal and optional lookups. */
     @Test
     fun vagueAnnotationTypesAreRejectedAcrossShortCircuitBoundaries() {
         val vagueTypes = listOf(VagueType, VagueType::class, VagueType::class.java, VagueType::class.java.name)
@@ -83,7 +83,6 @@ class AnnotationConditionInstrumentedTest {
         }
     }
 
-    /** Optional missing types do not hide other invalid annotation placeholders. */
     @Test
     fun missingAnnotationTypeDoesNotHideVagueTypeInOptionalMode() {
         assertThrows(IllegalStateException::class.java) {
@@ -94,21 +93,18 @@ class AnnotationConditionInstrumentedTest {
         }
     }
 
-    /** Annotation conditions match exact annotation sets regardless of order. */
     @Test
     fun annotationsMatchExactAnnotations() {
         assertEquals(listOf("firstOnly"), annotatedNames { annotations(AnnotationConditionFixtures.First::class) })
         assertEquals(listOf("both"), annotatedNames { annotations(AnnotationConditionFixtures.Second::class, AnnotationConditionFixtures.First::class) })
     }
 
-    /** Negative annotation conditions exclude exact annotation sets. */
     @Test
     fun annotationsNotExcludeExactAnnotations() {
         assertEquals(listOf("both", "none"), annotatedNames { annotationsNot(AnnotationConditionFixtures.First::class) })
         assertEquals(listOf("firstOnly", "none"), annotatedNames { annotationsNot(AnnotationConditionFixtures.Second::class, AnnotationConditionFixtures.First::class) })
     }
 
-    /** Parameter annotation conditions match exact annotation sets at each position. */
     @Test
     fun parameterAnnotationsMatchExactAnnotationsByPosition() {
         fun find(vararg annotations: Set<Any>) = names { name = "annotatedParameters"; parameterAnnotations(*annotations) }.size
@@ -117,7 +113,6 @@ class AnnotationConditionInstrumentedTest {
         assertEquals(0, find(setOf(AnnotationConditionFixtures.Second::class), setOf(AnnotationConditionFixtures.First::class, AnnotationConditionFixtures.Second::class)))
     }
 
-    /** Negative parameter annotation conditions exclude exact sets at matching positions. */
     @Test
     fun parameterAnnotationsNotExcludeExactAnnotationsByPosition() {
         fun find(vararg annotations: Set<Any>) = names { name = "annotatedParameters"; parameterAnnotationsNot(*annotations) }.size
@@ -125,7 +120,6 @@ class AnnotationConditionInstrumentedTest {
         assertEquals(0, find(setOf(AnnotationConditionFixtures.First::class, AnnotationConditionFixtures.Second::class), setOf(AnnotationConditionFixtures.Second::class)))
     }
 
-    /** Annotation defaults match scalar values and array contents. */
     @Test
     fun defaultValueMatchesArrayContent() {
         val defaults = AnnotationConditionFixtures.Defaults::class.resolve()

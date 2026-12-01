@@ -34,9 +34,11 @@ import org.junit.Test
 import java.lang.ref.WeakReference
 import java.net.URLClassLoader
 
+/**
+ * Instance creation resolves compatible constructors and handles ambiguity, caching and class loader release.
+ */
 class CreateInstanceTest {
 
-    /** Instance creation selects the most specific compatible constructor. */
     @Test
     fun createInstancePicksMostSpecificConstructor() {
         assertEquals("String", CreateInstanceFixtures.Overloads::class.createInstance("x").picked)
@@ -44,7 +46,6 @@ class CreateInstanceTest {
         assertEquals("Object", CreateInstanceFixtures.Overloads::class.createInstance(1L).picked)
     }
 
-    /** Instance creation accepts primitive widening and matching reference arguments. */
     @Test
     fun createInstanceAllowsWidening() {
         assertEquals("long", CreateInstanceFixtures.Widening::class.createInstance(1).picked)
@@ -52,14 +53,12 @@ class CreateInstanceTest {
         assertEquals("String", CreateInstanceFixtures.Widening::class.createInstance("x").picked)
     }
 
-    /** Ambiguous constructors throw, while nullable instance creation returns null. */
     @Test
     fun createInstanceThrowsOnAmbiguity() {
         assertThrows(IllegalArgumentException::class.java) { CreateInstanceFixtures.Ambiguous::class.createInstance("a", "b") }
         assertNull(CreateInstanceFixtures.Ambiguous::class.createInstanceOrNull("a", "b"))
     }
 
-    /** Typed instance creation selects compatible constructors and returns null on ambiguity. */
     @Test
     fun createInstanceAsTypeWorksWithClassTypeParameters() {
         val creator = TypedCreator<Any>()
@@ -68,7 +67,6 @@ class CreateInstanceTest {
         assertNull(creator.createInstanceAsTypeOrNull(CreateInstanceFixtures.Ambiguous::class.java, "a", "b"))
     }
 
-    /** Constructor selection remains correct after garbage collection. */
     @Test
     fun createInstanceCacheSurvivesGc() {
         assertEquals("String", CreateInstanceFixtures.Overloads::class.createInstance("x").picked)
@@ -77,7 +75,6 @@ class CreateInstanceTest {
         assertEquals("Object", CreateInstanceFixtures.Overloads::class.createInstance(1).picked)
     }
 
-    /** Instance creation does not prevent an isolated class loader from being collected. */
     @Test
     fun createInstanceReleasesClassLoader() {
         fun createInIsolatedLoader(): WeakReference<ClassLoader> {
@@ -88,7 +85,6 @@ class CreateInstanceTest {
         assertTrue(createInIsolatedLoader().isCollected())
     }
 
-    /** Constructor arguments do not cause instance creation to retain an isolated class loader. */
     @Test
     fun createInstanceReleasesClassLoaderOfArguments() {
         fun createInIsolatedLoader(): WeakReference<ClassLoader> {

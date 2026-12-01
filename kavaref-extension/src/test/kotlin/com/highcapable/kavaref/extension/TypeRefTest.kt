@@ -33,6 +33,9 @@ import java.lang.reflect.ParameterizedType
 import java.lang.reflect.TypeVariable
 import java.lang.reflect.WildcardType
 
+/**
+ * Type references retain generic arguments and expose raw types, equality and invalid-type boundaries.
+ */
 class TypeRefTest {
 
     private open class Base<T> : TypeRef<T>()
@@ -45,7 +48,6 @@ class TypeRefTest {
 
     private fun <T> unresolvedListType() = typeRef<List<T>>()
 
-    /** Covariant list references to retain a wildcard with the declared upper bound. */
     @Test
     fun covariantListArgumentIsWildcard() {
         val type = typeRef<List<String>>().type as ParameterizedType
@@ -55,14 +57,12 @@ class TypeRefTest {
         assertEquals("java.util.List<? extends java.lang.String>", type.typeName)
     }
 
-    /** Invariant mutable list references to retain the declared type argument without a wildcard. */
     @Test
     fun mutableListOfOpenTypeHasNoWildcard() {
         val type = typeRef<MutableList<CharSequence>>().type as ParameterizedType
         assertSame(CharSequence::class.java, type.actualTypeArguments.single())
     }
 
-    /** Raw type access returns the underlying class for generic, scalar and primitive array references. */
     @Test
     fun rawTypeErasesTypeArguments() {
         assertSame(List::class.java, typeRef<List<String>>().rawType)
@@ -70,7 +70,6 @@ class TypeRefTest {
         assertSame(IntArray::class.java, typeRef<IntArray>().rawType)
     }
 
-    /** Raw generic array types preserve each array dimension. */
     @Test
     fun rawTypePreservesGenericArrayDimensions() {
         val arrayRef = typeRef<Array<List<String>>>()
@@ -79,7 +78,6 @@ class TypeRefTest {
         assertSame(ArrayClass(ArrayClass(List::class)), typeRef<Array<Array<List<String>>>>().rawType)
     }
 
-    /** Type references to ignore Kotlin nullability in equality and hash codes. */
     @Test
     fun nullabilityIsNotRetained() {
         assertEquals(typeRef<String>(), typeRef<String?>())
@@ -87,7 +85,6 @@ class TypeRefTest {
         assertEquals(typeRef<List<String>>(), typeRef<List<String?>?>())
     }
 
-    /** Type references with different generic arguments are not equal. */
     @Test
     fun differentTypesAreNotEqual() {
         val stringList: TypeRef<*> = typeRef<List<String>>()
@@ -95,27 +92,23 @@ class TypeRefTest {
         assertNotEquals(stringList, intList)
     }
 
-    /** Valid type references display the captured type. */
     @Test
     fun toStringUsesType() {
         val ref = typeRef<List<String>>()
         assertEquals(ref.type.toString(), ref.toString())
     }
 
-    /** Indirect TypeRef subclasses reject type and raw type access. */
     @Test
     fun indirectSubclassThrows() {
         assertThrows(IllegalStateException::class.java) { Indirect().type }
         assertThrows(IllegalStateException::class.java) { Indirect().rawType }
     }
 
-    /** Invalid type references display an invalid marker without throwing. */
     @Test
     fun invalidToStringDoesNotThrow() {
         assertEquals("${Indirect::class.java.name} (invalid)", Indirect().toString())
     }
 
-    /** Unresolved type variables remain available but cannot be converted to a raw class. */
     @Test
     fun unresolvedTypeVariableIsRetained() {
         val reference = unresolvedType<String>()
@@ -123,13 +116,11 @@ class TypeRefTest {
         assertThrows(TypeCastException::class.java) { reference.rawType }
     }
 
-    /** Raw type access rejects arrays with unresolved component types. */
     @Test
     fun unresolvedArrayComponentThrowsOnRawType() {
         assertThrows(TypeCastException::class.java) { unresolvedArrayType<String>().rawType }
     }
 
-    /** An unresolved list argument preserves its variable while the raw class remains available. */
     @Test
     fun unresolvedListArgumentKeepsRawClass() {
         val reference = unresolvedListType<String>()

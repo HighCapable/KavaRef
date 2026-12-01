@@ -37,12 +37,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
+/**
+ * Resolvers support receiver binding, private member access, typed operations, and array instances.
+ */
 @RunWith(AndroidJUnit4::class)
 class ResolverInstrumentedTest {
 
     private val resolver = ResolverFixtures::class.resolve()
 
-    /** Instance resolvers use the receiver itself, including when it is a Class object. */
     @Test
     fun asResolverUsesReceiverAsInstance() {
         val clazz: Any = ResolverFixtures::class.java
@@ -50,7 +52,6 @@ class ResolverInstrumentedTest {
         assertEquals("KavaRef", File("KavaRef").asResolver().firstMethod { name = "getName"; emptyParameters() }.invoke())
     }
 
-    /** Private methods remain invocable and repeated accessibility requests succeed. */
     @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
@@ -59,7 +60,6 @@ class ResolverInstrumentedTest {
         assertTrue(method.self.makeAccessible())
     }
 
-    /** Typed invocation, field reads, and construction accept class type parameters in regular and quiet calls. */
     @Test
     fun typedInvokeAndGetWorkWithClassTypeParameters() {
         val method = resolver.firstMethod { name = "staticValue" }
@@ -73,7 +73,6 @@ class ResolverInstrumentedTest {
         assertEquals(ResolverFixtures::class.java, TypedCreator<Any>().createAsTypeQuietly(constructor)?.javaClass)
     }
 
-    /** Array class overloads preserve reference, primitive and nested component types. */
     @Test
     fun arrayClassMatchesRuntimeArrayClasses() {
         assertEquals(arrayOf("value").javaClass, ArrayClass(String::class.java))
@@ -85,7 +84,6 @@ class ResolverInstrumentedTest {
         assertEquals(arrayOf(arrayOf("value")).javaClass, ArrayClass("[Ljava.lang.String;"))
     }
 
-    /** Resolvers created from array classes can bind real arrays and invoke inherited methods. */
     @Test
     fun arrayClassResolversBindArrayInstances() {
         val values = arrayOf("value")
@@ -108,7 +106,6 @@ class ResolverInstrumentedTest {
         assertEquals(true, nestedResolver.invoke<Boolean>(nested))
     }
 
-    /** Array classes reject void components and propagate missing component class failures. */
     @Test
     fun arrayClassRejectsInvalidComponents() {
         assertThrows(IllegalArgumentException::class.java) { ArrayClass(Void.TYPE) }

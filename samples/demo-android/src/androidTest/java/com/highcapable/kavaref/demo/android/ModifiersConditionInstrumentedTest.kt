@@ -41,31 +41,30 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.reflect.Member
 
+/**
+ * Modifier conditions and queries distinguish flags on fields, methods, constructors, and classes.
+ */
 @RunWith(AndroidJUnit4::class)
 class ModifiersConditionInstrumentedTest {
 
-    /** A public modifier condition matches a public varargs method. */
     @Test
     fun modifiersMatchDeclaredModifiers() {
         val methods = ModifiersConditionFixtures::class.resolve().method { name = "varargs"; modifiers(Modifiers.PUBLIC) }
         assertEquals(1, methods.size)
     }
 
-    /** Varargs methods do not match transient conditions. */
     @Test
     fun transientDoesNotMatchVarargsMethods() {
         val resolver = ModifiersConditionFixtures::class.resolve()
         assertEquals(0, resolver.optional(silent = true).method { modifiers(Modifiers.TRANSIENT) }.size)
     }
 
-    /** Bridge methods do not match volatile conditions. */
     @Test
     fun volatileDoesNotMatchBridgeMethods() {
         val resolver = ModifiersConditionFixtures.Sub::class.resolve()
         assertEquals(0, resolver.optional(silent = true).method { modifiers(Modifiers.VOLATILE) }.size)
     }
 
-    /** Field-specific queries distinguish actual source modifiers from ordinary fields. */
     @Test
     fun fieldModifiersDescribeFields() {
         val fields = ModifiersConditionFixtures::class.java
@@ -83,7 +82,6 @@ class ModifiersConditionInstrumentedTest {
         assertFalse(changing.isFinal)
     }
 
-    /** Method-specific queries report native, synchronized, static, final and abstract methods. */
     @Test
     fun methodModifiersDescribeMethods() {
         val methods = ModifiersConditionFixtures::class.java
@@ -105,7 +103,6 @@ class ModifiersConditionInstrumentedTest {
         assertFalse(synchronized.isAbstract)
     }
 
-    /** Visibility queries apply to fields, methods and constructors through Member. */
     @Test
     fun memberVisibilityDescribesMembers() {
         val method: Member = ModifiersConditionFixtures::class.java.getDeclaredMethod("varargs", Array<String>::class.java)
@@ -119,7 +116,6 @@ class ModifiersConditionInstrumentedTest {
         assertTrue(field.isPublic)
     }
 
-    /** Class queries retain meaningful nested type visibility, static, final and abstract flags. */
     @Test
     fun classModifiersDescribeTypes() {
         val nested = ModifiersConditionFixtures.AbstractTarget::class.java

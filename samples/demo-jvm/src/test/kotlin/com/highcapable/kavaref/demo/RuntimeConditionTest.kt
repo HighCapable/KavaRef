@@ -33,11 +33,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.ParameterizedType
 
+/**
+ * Runtime conditions expose match states and report failures through exceptions or optional-mode logs.
+ */
 class RuntimeConditionTest {
 
     private val resolver = RuntimeConditionFixtures::class.resolve()
 
-    /** Runtime predicate failures exclude a member while other members can still match. */
     @Test
     fun conditionExceptionIsNotMatched() {
         val typeMatched = resolver.field { type { it.componentType.name == "java.lang.String" } }.map { it.self.name }
@@ -46,7 +48,6 @@ class RuntimeConditionTest {
         assertEquals(listOf("items"), genericMatched)
     }
 
-    /** Failed lookups include runtime condition failures and stack traces in the exception. */
     @Test
     fun conditionExceptionsAreReportedWhenNotOptional() {
         val exception = assertThrows(NoSuchMethodException::class.java) {
@@ -71,7 +72,6 @@ class RuntimeConditionTest {
         assertTrue(message, message.contains("java.lang.NullPointerException") && message.contains("\tat "))
     }
 
-    /** Optional lookups log runtime condition failures unless silent mode is enabled. */
     @Test
     fun conditionExceptionsAreLoggedWhenOptional() {
         val logs = captureLogs { resolver.optional().method { returnType { it.componentType.name == "x" } } }
@@ -83,7 +83,6 @@ class RuntimeConditionTest {
         assertTrue(captureLogs { resolver.optional(silent = true).method { returnType { it.componentType.name == "x" } } }.isEmpty())
     }
 
-    /** Diagnostics distinguish evaluated, failed and unevaluated runtime conditions. */
     @Test
     fun runtimeConditionStatesAreMarked() {
         val exception = assertThrows(NoSuchMethodException::class.java) {

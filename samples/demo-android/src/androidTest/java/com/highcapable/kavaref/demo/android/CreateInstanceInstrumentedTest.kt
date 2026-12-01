@@ -37,10 +37,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.ref.WeakReference
 
+/**
+ * Instance creation selects compatible constructors, handles ambiguity, and allows class loader collection.
+ */
 @RunWith(AndroidJUnit4::class)
 class CreateInstanceInstrumentedTest {
 
-    /** Instance creation selects the most specific compatible constructor. */
     @Test
     fun createInstancePicksMostSpecificConstructor() {
         assertEquals("String", CreateInstanceFixtures.Overloads::class.createInstance("x").picked)
@@ -48,7 +50,6 @@ class CreateInstanceInstrumentedTest {
         assertEquals("Object", CreateInstanceFixtures.Overloads::class.createInstance(1L).picked)
     }
 
-    /** Constructor selection accepts numeric widening and selects matching string overloads. */
     @Test
     fun createInstanceAllowsWidening() {
         assertEquals("long", CreateInstanceFixtures.Widening::class.createInstance(1).picked)
@@ -56,14 +57,12 @@ class CreateInstanceInstrumentedTest {
         assertEquals("String", CreateInstanceFixtures.Widening::class.createInstance("x").picked)
     }
 
-    /** Ambiguous constructors throw during regular creation and return null during nullable creation. */
     @Test
     fun createInstanceThrowsOnAmbiguity() {
         assertThrows(IllegalArgumentException::class.java) { CreateInstanceFixtures.Ambiguous::class.createInstance("a", "b") }
         assertNull(CreateInstanceFixtures.Ambiguous::class.createInstanceOrNull("a", "b"))
     }
 
-    /** Typed instance creation accepts class type parameters and returns null for ambiguous constructors. */
     @Test
     fun createInstanceAsTypeWorksWithClassTypeParameters() {
         val creator = TypedCreator<Any>()
@@ -72,7 +71,6 @@ class CreateInstanceInstrumentedTest {
         assertNull(creator.createInstanceAsTypeOrNull(CreateInstanceFixtures.Ambiguous::class.java, "a", "b"))
     }
 
-    /** Constructor selection remains correct after garbage collection requests. */
     @Test
     fun createInstanceCacheSurvivesGc() {
         assertEquals("String", CreateInstanceFixtures.Overloads::class.createInstance("x").picked)
@@ -81,7 +79,6 @@ class CreateInstanceInstrumentedTest {
         assertEquals("Object", CreateInstanceFixtures.Overloads::class.createInstance(1).picked)
     }
 
-    /** Instance creation allows an isolated target class loader to be collected. */
     @Test
     fun createInstanceReleasesClassLoader() {
         fun createInIsolatedLoader(): WeakReference<ClassLoader> {
@@ -92,7 +89,6 @@ class CreateInstanceInstrumentedTest {
         assertTrue(createInIsolatedLoader().isCollected())
     }
 
-    /** Instance creation with an isolated argument allows its class loader to be collected. */
     @Test
     fun createInstanceReleasesClassLoaderOfArguments() {
         fun createInIsolatedLoader(): WeakReference<ClassLoader> {

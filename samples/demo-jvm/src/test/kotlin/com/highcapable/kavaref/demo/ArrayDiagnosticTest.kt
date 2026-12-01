@@ -32,6 +32,9 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 
+/**
+ * Lookup diagnostics and logs display primitive, empty and nested array contents.
+ */
 class ArrayDiagnosticTest {
 
     private fun diagnostic(value: Any): String {
@@ -41,7 +44,6 @@ class ArrayDiagnosticTest {
         return exception.message.orEmpty().lines().single { it.startsWith("| defaultValue ") }.split('|')[2].trim()
     }
 
-    /** Failed lookups display each primitive array's values in the condition table. */
     @Test
     fun primitiveArraysDisplayTheirContents() {
         val values = listOf(
@@ -58,7 +60,6 @@ class ArrayDiagnosticTest {
         values.forEach { (value, expected) -> assertEquals(expected, diagnostic(value)) }
     }
 
-    /** Empty object and primitive arrays remain visible as empty array values. */
     @Test
     fun emptyArraysDisplayBrackets() {
         val arrays = listOf(
@@ -69,7 +70,6 @@ class ArrayDiagnosticTest {
         arrays.forEach { value -> assertEquals("[]", diagnostic(value)) }
     }
 
-    /** Nested arrays and collections retain nulls, class names and vague type placeholders. */
     @Test
     fun nestedArraysDisplayElementsRecursively() {
         val values = arrayOf(
@@ -84,7 +84,6 @@ class ArrayDiagnosticTest {
         )
     }
 
-    /** Debug and optional warning logs display array values while matching still compares their contents. */
     @Test
     fun arrayLogsPreserveMatchingResults() {
         val previousOutput = System.err

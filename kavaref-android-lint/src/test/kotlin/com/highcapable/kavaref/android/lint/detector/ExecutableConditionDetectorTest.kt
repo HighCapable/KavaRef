@@ -27,6 +27,10 @@ import com.android.tools.lint.checks.infrastructure.TestLintTask.lint
 import org.junit.Assert
 import org.junit.Test
 
+/**
+ * Covers unsupported executable conditions, empty arguments and Kotlin and Java fixes
+ * that preserve receiver evaluation, fluent chains and expression results.
+ */
 class ExecutableConditionDetectorTest {
 
     private companion object {
@@ -134,7 +138,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Empty condition calls suggest and apply their matching empty-condition functions. */
     @Test
     fun emptyArgumentsWithExactCounterpartSuggestsEmptyFunction() {
         lint()
@@ -185,7 +188,6 @@ class ExecutableConditionDetectorTest {
             )
     }
 
-    /** Empty calls without an empty-condition counterpart are reported and deleted. */
     @Test
     fun emptyArgumentsWithoutCounterpartDeletesNoOpCallInsteadOfWrongEmptyParameters() {
         lint()
@@ -241,7 +243,6 @@ class ExecutableConditionDetectorTest {
             )
     }
 
-    /** Unsupported annotation conditions produce only the platform error when arguments are empty. */
     @Test
     fun unsupportedAnnotatedConditionWithZeroArgumentsDoesNotDoubleReport() {
         lint()
@@ -280,7 +281,6 @@ class ExecutableConditionDetectorTest {
             )
     }
 
-    /** Every empty-condition counterpart replaces only the call in Kotlin and Java fluent expressions. */
     @Test
     fun emptyCounterpartsPreserveFluentExpressions() {
         val fixedSources = mutableListOf<String>()
@@ -361,7 +361,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Empty conditions are recognized when declared by constructor, field and member conditions. */
     @Test
     fun emptyConditionsCoverOtherDeclaringClasses() {
         lint()
@@ -415,7 +414,6 @@ class ExecutableConditionDetectorTest {
             )
     }
 
-    /** Every no-op name is removed from Kotlin and Java chains without deleting the receiver or following calls. */
     @Test
     fun noOpFixesPreserveFluentChains() {
         val fixedSources = mutableListOf<String>()
@@ -485,7 +483,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Unsupported function names are reported for both languages even when arguments are supplied. */
     @Test
     fun unsupportedFunctionsCoverAllNamesInKotlinAndJava() {
         lint()
@@ -544,7 +541,6 @@ class ExecutableConditionDetectorTest {
             .expectWarningCount(0)
     }
 
-    /** Kotlin unsupported properties and Java getters are all diagnosed, with fixes for unused statements. */
     @Test
     fun unsupportedPropertiesAndGettersCoverAllNames() {
         val fixedSources = mutableListOf<String>()
@@ -623,7 +619,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Populated conditions, explicit empty conditions and unrelated symbols produce no reports. */
     @Test
     fun supportedAndUnrelatedConditionsAreIgnored() {
         lint()
@@ -701,7 +696,6 @@ class ExecutableConditionDetectorTest {
             .expectClean()
     }
 
-    /** No-op deletion retains receiver evaluation in standalone statements and value expressions. */
     @Test
     fun noOpFixesPreserveReceiverEvaluation() {
         val fixedSources = mutableListOf<String>()
@@ -784,7 +778,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Unsupported fluent calls retain the surrounding chain, returned value and receiver evaluation. */
     @Test
     fun unsupportedCallFixesPreserveSurroundingExpressions() {
         val fixedSources = mutableListOf<String>()
@@ -866,7 +859,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Implicit calls can be deleted in Unit lambdas but not when their result is required. */
     @Test
     fun implicitReceiverFixesRespectLambdaResults() {
         lint()
@@ -917,7 +909,6 @@ class ExecutableConditionDetectorTest {
             )
     }
 
-    /** Unsupported property and getter values have no deletion fix when used by another expression. */
     @Test
     fun unsupportedPropertyValuesHaveNoFix() {
         lint()
@@ -962,7 +953,6 @@ class ExecutableConditionDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Property mutations and implicit fluent calls delete only unused unsupported conditions. */
     @Test
     fun propertyMutationAndImplicitChainFixes() {
         val fixedSources = mutableListOf<String>()
@@ -1017,7 +1007,6 @@ class ExecutableConditionDetectorTest {
         )
     }
 
-    /** Fixes must not discard receiver getters or argument evaluation. */
     @Test
     fun sideEffectingDeletionsHaveNoFix() {
         lint()
@@ -1069,7 +1058,6 @@ class ExecutableConditionDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Unsupported Java condition getter calls are reported and removed by the fix. */
     @Test
     fun javaUnsupportedGetterCallIsReportedAndFixed() {
         lint()

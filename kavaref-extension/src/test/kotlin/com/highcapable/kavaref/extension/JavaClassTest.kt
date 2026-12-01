@@ -27,13 +27,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.AbstractList
 
+/**
+ * Class and KClass queries support nullable type arguments, hierarchy checks and modifier checks.
+ */
 class JavaClassTest {
 
     private class StringList : ArrayList<String>()
 
     private inline fun <reified T> capturedClass() = T::class.java
 
-    /** Nullable type arguments retain assignability across Class and KClass operands. */
     @Test
     fun nullableTypeArgumentsSupportInheritanceQueries() {
         val type = capturedClass<String?>()
@@ -52,7 +54,6 @@ class JavaClassTest {
         assertTrue(kotlinType isNotSubclassOf Number::class)
     }
 
-    /** Hierarchy queries distinguish ordinary parents, Object, interfaces and primitives. */
     @Test
     fun nullableTypeArgumentsSupportHierarchyQueries() {
         val list = capturedClass<ArrayList<String>?>()
@@ -77,7 +78,6 @@ class JavaClassTest {
         assertFalse(CharSequence::class.hasInterfaces)
     }
 
-    /** Modifier queries describe the class even when its type argument is nullable. */
     @Test
     fun nullableTypeArgumentsSupportModifierQueries() {
         val string = capturedClass<String?>()
@@ -93,7 +93,6 @@ class JavaClassTest {
         assertFalse(abstract.isFinal)
     }
 
-    /** Generic superclass queries retain arguments and return empty arrays for non-generic parents. */
     @Test
     fun nullableTypeArgumentsSupportGenericSuperclassQueries() {
         val list = capturedClass<StringList?>()

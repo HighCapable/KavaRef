@@ -33,6 +33,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Superclass and interface lookups respect condition scope, search precedence, and configuration.
+ */
 @RunWith(AndroidJUnit4::class)
 class SuperclassInstrumentedTest {
 
@@ -41,7 +44,6 @@ class SuperclassInstrumentedTest {
     private fun findOnChild(name: String) =
         SuperclassFixtures.Child::class.resolve().firstMethod { this.name = name; superclass(interfaces = true) }.of(child)
 
-    /** Superclass search applies only to the condition that enables it. */
     @Test
     fun superclassDoesNotAffectOtherFiltersInSameScope() {
         val scope = SuperclassFixtures.Child::class.resolve().optional(silent = true)
@@ -50,7 +52,6 @@ class SuperclassInstrumentedTest {
         assertEquals(0, scope.field { name = "parentField" }.size)
     }
 
-    /** Standalone conditions and their copies retain superclass search. */
     @Test
     fun superclassWorksOnStandaloneConditionAndItsCopy() {
         val condition = MethodCondition<SuperclassFixtures.Child>().name("onlyInParent").superclass()
@@ -58,32 +59,27 @@ class SuperclassInstrumentedTest {
         assertEquals(1, SuperclassFixtures.Child::class.resolve().method(condition.copy()).size)
     }
 
-    /** Superclass search reaches methods declared by Object. */
     @Test
     fun superclassReachesObject() {
         assertEquals(Any::class.java, SuperclassFixtures.Child::class.resolve().firstMethod { name = "hashCode"; superclass() }.self.declaringClass)
     }
 
-    /** Resolving Object directly finds its declared methods. */
     @Test
     fun objectMembersAreFoundFromObject() {
         assertEquals(Any::class.java, Any::class.resolve().firstMethod { name = "toString" }.self.declaringClass)
     }
 
-    /** Interface search finds default methods on direct and inherited interfaces. */
     @Test
     fun interfaceDefaultMethodIsFound() {
         assertEquals("apiDefault", findOnChild("apiDefault").invoke())
         assertEquals("baseDefault", findOnChild("baseDefault").invoke())
     }
 
-    /** Interface search prefers a subinterface override over its parent declaration. */
     @Test
     fun subInterfaceIsSearchedBeforeSuperInterface() {
         assertEquals("api", findOnChild("overridden").invoke())
     }
 
-    /** Superclass methods take precedence over interface methods. */
     @Test
     fun superclassIsSearchedBeforeInterfaces() {
         val resolver = findOnChild("parentValue")
@@ -91,21 +87,18 @@ class SuperclassInstrumentedTest {
         assertEquals("parent", resolver.invoke())
     }
 
-    /** Interface search finds inherited interface constants. */
     @Test
     fun interfaceConstantIsFound() {
         val field = SuperclassFixtures.Child::class.resolve().firstField { name = "BASE_CONSTANT"; superclass(interfaces = true) }
         assertEquals("base", field.get())
     }
 
-    /** Resolving an interface can find default methods inherited from its parent interface. */
     @Test
     fun superInterfaceIsSearchedFromInterface() {
         val resolver = SuperclassFixtures.Api::class.resolve().firstMethod { name = "baseDefault"; superclass(interfaces = true) }
         assertEquals("baseDefault", resolver.of(child).invoke())
     }
 
-    /** An interface-inclusive configuration finds and invokes interface default methods. */
     @Test
     fun configurationIncludesInterfaces() {
         val configuration = SuperclassFixtures.Child::class.java.createConfiguration(
@@ -116,14 +109,12 @@ class SuperclassInstrumentedTest {
         assertEquals("apiDefault", resolvers.single().invoke())
     }
 
-    /** Enabling superclass search again preserves an existing interface-inclusive mode. */
     @Test
     fun superclassModeKeepsTheWidest() {
         val condition = MethodCondition<SuperclassFixtures.Child>().name("apiDefault").superclass(interfaces = true).superclass()
         assertEquals(1, SuperclassFixtures.Child::class.resolve().method(condition).size)
     }
 
-    /** Failed interface-inclusive lookups report searching superclasses and interfaces. */
     @Test
     fun notFoundMessageMentionsInterfaces() {
         val exception = assertThrows(NoSuchMethodException::class.java) {

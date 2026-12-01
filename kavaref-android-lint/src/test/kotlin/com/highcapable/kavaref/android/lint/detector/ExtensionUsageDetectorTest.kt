@@ -30,6 +30,11 @@ import com.android.tools.lint.detector.api.Severity
 import org.junit.Assert
 import org.junit.Test
 
+/**
+ * Checks reflection extension hints and fixes for class loading, class literals, arrays,
+ * assignability, modifiers, interfaces, accessibility and generic superclass arguments,
+ * including evaluation order, exception boundaries and unsupported expressions.
+ */
 class ExtensionUsageDetectorTest {
 
     private companion object {
@@ -79,7 +84,6 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Class loading hints remain available for unsupported casts and bootstrap loaders without offering fixes. */
     @Test
     fun classForNameHintsCoverUnsupportedCastsAndBootstrapNullLoader() {
         lint()
@@ -115,7 +119,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Class loading fixes retain typed casts, receiver syntax and argument order. */
     @Test
     fun classForNameFixesPreserveKotlinSyntax() {
         val fixedSources = mutableListOf<String>()
@@ -162,7 +165,6 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Single-argument loading hints introduce the class loading extension without offering a fix. */
     @Test
     fun classForNameDiscoveryHintsIntroduceExtension() {
         lint()
@@ -184,7 +186,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Nullable, bootstrap and platform loaders receive discovery hints rather than automatic migration. */
     @Test
     fun classForNameUnknownLoadersHaveNoFix() {
         lint()
@@ -212,7 +213,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Direct loading fixes keep all side-effecting argument expressions in their original order. */
     @Test
     fun classForNameFixPreservesArgumentEvaluation() {
         lint()
@@ -245,7 +245,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Nullable loading fixes accept stable values without moving throwing arguments outside the catch. */
     @Test
     fun classForNameOrNullFixUsesStableArguments() {
         lint()
@@ -276,7 +275,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Throwing and computed arguments stay within runCatching when suggesting nullable loading. */
     @Test
     fun classForNameOrNullComputedArgumentsHaveNoFix() {
         lint()
@@ -310,7 +308,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Platform class names are not moved to a non-null extension receiver automatically. */
     @Test
     fun classForNamePlatformNameHasNoFix() {
         lint()
@@ -339,7 +336,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Custom functions named runCatching are not replaced with nullable class loading. */
     @Test
     fun classForNameCustomRunCatchingKeepsItsWrapper() {
         lint()
@@ -365,7 +361,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Stable local values support nullable fixes while delegated and late-initialized reads stay caught. */
     @Test
     fun classForNameOrNullLocalReadsRespectExceptionBoundaries() {
         lint()
@@ -404,7 +399,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Property getters and platform Boolean unboxing remain within nullable loading's catch. */
     @Test
     fun classForNameOrNullPropertiesAndPlatformFlagsHaveNoFix() {
         lint()
@@ -441,7 +435,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Custom getOrNull extensions do not turn a standard Result into a nullable loading replacement. */
     @Test
     fun classForNameCustomGetOrNullKeepsItsWrapper() {
         lint()
@@ -464,7 +457,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Explicit returns inside runCatching keep their control flow when the inner loading call is fixed. */
     @Test
     fun classForNameOrNullPreservesExplicitReturns() {
         lint()
@@ -497,7 +489,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Receiver runCatching overloads retain receiver evaluation when offering direct loading fixes. */
     @Test
     fun classForNameReceiverRunCatchingKeepsItsReceiver() {
         lint()
@@ -529,7 +520,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Casts around larger expressions retain their transformations and nullable wrappers. */
     @Test
     fun classForNameNestedCallsDoNotReplaceSurroundingExpressions() {
         lint()
@@ -563,7 +553,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Array class fixes preserve inferred and explicit return types without extra casts. */
     @Test
     fun arrayClassFixesPreserveExpressionTypes() {
         lint()
@@ -613,7 +602,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Raw type casts keep their ParameterizedType requirement for class, parameterized and generic array inputs. */
     @Test
     fun rawTypeCastsDoNotSuggestBroaderTypeConversions() {
         lint()
@@ -644,7 +632,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Custom parameterized types retain the Class assertion on their raw type. */
     @Test
     fun rawTypeCastsDoNotRecursivelyConvertCustomRawTypes() {
         lint()
@@ -675,7 +662,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Class literal suggestions skip Nothing and generic inner classes but include static nested classes. */
     @Test
     fun classOfSkipsNothingAndInnerClassOfGenericOuterButReportsStaticNested() {
         lint()
@@ -714,7 +700,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Assignability fixes add parentheses when nested inside infix expressions. */
     @Test
     fun isAssignableFromWrapsInfixReplacementInsideInfixParents() {
         lint()
@@ -763,7 +748,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Raw bridge and varargs bit checks are not replaced for methods, constructors or general members. */
     @Test
     fun modifierBitChecksSkipNonFieldMembers() {
         lint()
@@ -795,7 +779,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Field modifier checks retain equivalent extension suggestions and working fixes. */
     @Test
     fun fieldModifierChecksHaveEquivalentFixes() {
         lint()
@@ -847,7 +830,6 @@ class ExtensionUsageDetectorTest {
             )
     }
 
-    /** Class modifier suggestions are limited to supported extension properties. */
     @Test
     fun classModifierChecksSkipUnsupportedProperties() {
         lint()
@@ -876,7 +858,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Member modifier suggestions require a static receiver that supports the property. */
     @Test
     fun memberModifierChecksSkipUnsupportedProperties() {
         lint()
@@ -936,7 +917,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Supported modifier checks produce fixes using the available receiver-specific overloads. */
     @Test
     fun supportedModifierChecksHaveApplicableFixes() {
         val fixedSources = mutableListOf<String>()
@@ -1086,7 +1066,6 @@ class ExtensionUsageDetectorTest {
         Assert.assertEquals(listOf(after.trimIndent()), fixedSources)
     }
 
-    /** Class literal fixes distinguish primitive, boxed, aliased and generic class literals. */
     @Test
     fun classLiteralFixesPreservePrimitiveAndGenericTypes() {
         checkFixes(
@@ -1130,7 +1109,6 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Boxed Java literals use boxed class lookup rather than primitive lookup. */
     @Test
     fun boxedClassLiteralFixesPreserveWrapperIdentity() {
         checkFixes(
@@ -1160,7 +1138,6 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Runtime class receivers and nullable primitive class results are not replaced with fixed class literals. */
     @Test
     fun runtimeClassLiteralsAreNotReported() {
         lint()
@@ -1189,7 +1166,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Interface checks have equivalent fixes for emptiness, negation and zero-size comparisons. */
     @Test
     fun interfacePresenceChecksHaveApplicableFixes() {
         checkFixes(
@@ -1227,7 +1203,6 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Interface suggestions ignore comparisons and collections that do not mean interface presence. */
     @Test
     fun unrelatedInterfaceChecksAreNotReported() {
         lint()
@@ -1254,7 +1229,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Accessible member assignments preserve Unit results in value-producing lambdas. */
     @Test
     fun accessibleAssignmentsKeepLambdaResultTypes() {
         checkFixes(
@@ -1290,7 +1264,6 @@ class ExtensionUsageDetectorTest {
         )
     }
 
-    /** Accessibility suggestions skip false, computed values and receivers without Member extensions. */
     @Test
     fun unsupportedAccessibleAssignmentsAreNotReported() {
         lint()
@@ -1319,7 +1292,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Extension suggestions require the library marker and only apply to Kotlin outside the extension package. */
     @Test
     fun extensionSuggestionsRespectLanguageAndLibraryBoundaries() {
         lint()
@@ -1352,7 +1324,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Array suggestions skip nonzero dimensions, array instances and unrelated newInstance methods. */
     @Test
     fun arrayClassSuggestionsSkipUnsupportedShapes() {
         lint()
@@ -1381,7 +1352,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Assignability suggestions skip nullable operands, safe calls and unrelated methods. */
     @Test
     fun assignabilitySuggestionsSkipUnsupportedReceivers() {
         lint()
@@ -1406,7 +1376,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Generic superclass argument hints keep the original cast failure behavior without automatic replacement. */
     @Test
     fun genericSuperclassArgumentsIntroduceExtensionWithoutFix() {
         lint()
@@ -1433,7 +1402,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Computed assignability operands are not reordered by automatic fixes. */
     @Test
     fun assignabilityHintsPreserveComputedOperandOrder() {
         lint()
@@ -1461,7 +1429,6 @@ class ExtensionUsageDetectorTest {
             .expectFixDiffs("")
     }
 
-    /** Modifier suggestions require real reflection declarations rather than matching member names. */
     @Test
     fun modifierSuggestionsIgnoreUnrelatedSymbols() {
         lint()
@@ -1489,7 +1456,6 @@ class ExtensionUsageDetectorTest {
             .expectClean()
     }
 
-    /** Modifier suggestions skip Class interface checks while reporting supported public checks. */
     @Test
     fun modifierIsInterfaceOnClassIsSkippedWhileSupportedModifierIsReported() {
         lint()

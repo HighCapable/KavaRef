@@ -28,12 +28,14 @@ import org.junit.Test
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 
+/**
+ * Parameterized type conversions preserve type information and reject unsupported reflection types.
+ */
 class JavaTypeTest {
 
     private fun <T : Type> parameterized(type: T) = type.asParameterizedType()
     private fun <T : Type> parameterizedOrNull(type: T) = type.asParameterizedTypeOrNull()
 
-    /** Ordinary generic callers retain the captured parameterized type and its arguments. */
     @Test
     fun genericCallersPreserveParameterizedType() {
         val type = typeRef<MutableList<String>>().type
@@ -47,7 +49,6 @@ class JavaTypeTest {
         assertSame(String::class.java, required.actualTypeArguments.single())
     }
 
-    /** Required conversion rejects classes, generic arrays, variables and wildcards. */
     @Test
     fun requiredConversionRejectsOtherTypes() {
         val clazz = String::class.java
@@ -61,7 +62,6 @@ class JavaTypeTest {
         assertThrows(ClassCastException::class.java) { parameterized(wildcard) }
     }
 
-    /** Optional conversion returns null for non-parameterized reflection types. */
     @Test
     fun optionalConversionRejectsOtherTypes() {
         val clazz = String::class.java
@@ -75,7 +75,6 @@ class JavaTypeTest {
         assertNull(parameterizedOrNull(wildcard))
     }
 
-    /** Conversion preserves custom parameterized types without reading their contents. */
     @Test
     fun customParameterizedTypeIsNotInspected() {
         val type = object : ParameterizedType {

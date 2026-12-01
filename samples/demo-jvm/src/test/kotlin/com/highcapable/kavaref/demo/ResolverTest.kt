@@ -35,11 +35,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
+/**
+ * Resolvers bind instances, support typed access and handle accessibility and array class boundaries.
+ */
 class ResolverTest {
 
     private val resolver = ResolverFixtures::class.resolve()
 
-    /** Object resolution uses the receiver instance, including Class objects. */
     @Test
     fun asResolverUsesReceiverAsInstance() {
         val clazz: Any = ResolverFixtures::class.java
@@ -47,7 +49,6 @@ class ResolverTest {
         assertEquals("KavaRef", File("KavaRef").asResolver().firstMethod { name = "getName"; emptyParameters() }.invoke())
     }
 
-    /** Private members remain callable after repeated accessibility requests. */
     @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
@@ -56,7 +57,6 @@ class ResolverTest {
         assertTrue(method.self.makeAccessible())
     }
 
-    /** Typed accessors invoke methods, read fields and create instances with generic return types. */
     @Test
     fun typedInvokeAndGetWorkWithClassTypeParameters() {
         val method = resolver.firstMethod { name = "staticValue" }
@@ -70,7 +70,6 @@ class ResolverTest {
         assertEquals(ResolverFixtures::class.java, TypedCreator<Any>().createAsTypeQuietly(constructor)?.javaClass)
     }
 
-    /** Array class overloads preserve reference, primitive and nested component types. */
     @Test
     fun arrayClassMatchesRuntimeArrayClasses() {
         assertEquals(arrayOf("value").javaClass, ArrayClass(String::class.java))
@@ -82,7 +81,6 @@ class ResolverTest {
         assertEquals(arrayOf(arrayOf("value")).javaClass, ArrayClass("[Ljava.lang.String;"))
     }
 
-    /** Resolvers created from array classes can bind real arrays and invoke inherited methods. */
     @Test
     fun arrayClassResolversBindArrayInstances() {
         val values = arrayOf("value")
@@ -105,7 +103,6 @@ class ResolverTest {
         assertEquals(true, nestedResolver.invoke<Boolean>(nested))
     }
 
-    /** Array classes reject void components and propagate missing component class failures. */
     @Test
     fun arrayClassRejectsInvalidComponents() {
         assertThrows(IllegalArgumentException::class.java) { ArrayClass(Void.TYPE) }

@@ -30,6 +30,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Empty conditions and their negation distinguish annotations, type parameters, and declared exceptions.
+ */
 @RunWith(AndroidJUnit4::class)
 class EmptyConditionInstrumentedTest {
 
@@ -38,7 +41,6 @@ class EmptyConditionInstrumentedTest {
     private fun names(condition: MethodCondition<EmptyConditionFixtures>.() -> Unit) =
         EmptyConditionFixtures::class.resolve().optional(silent = true).method(condition).map { it.self.name }.sorted()
 
-    /** Empty annotation conditions and their negation distinguish annotated and unannotated methods. */
     @Test
     fun emptyAnnotationsMatchMembersWithoutAnnotations() {
         assertTrue("plain" in names { emptyAnnotations() })
@@ -46,14 +48,12 @@ class EmptyConditionInstrumentedTest {
         assertEquals(listOf("annotated"), names { emptyAnnotationsNot() })
     }
 
-    /** Empty type parameter conditions and their negation distinguish generic and nongeneric methods. */
     @Test
     fun emptyTypeParametersMatchNonGenericExecutables() {
         assertEquals(listOf("generic", "throwingGeneric"), names { emptyTypeParametersNot() })
         assertTrue(names { emptyTypeParameters() }.none { it == "generic" || it == "throwingGeneric" })
     }
 
-    /** Empty raw and generic exception conditions and their negation distinguish methods declaring exceptions. */
     @Test
     fun emptyExceptionTypesMatchExecutablesWithoutExceptions() {
         assertEquals(throwing, names { emptyExceptionTypesNot() })

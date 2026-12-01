@@ -37,37 +37,35 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
+/**
+ * Class loading respects initialization, fallback candidates and loaders, including lazy and concurrent access.
+ */
 class ClassLoadingTest {
 
-    /** Loading a class without initialization leaves its static initializer unexecuted. */
     @Test
     fun toClassDoesNotInitializeByDefault() {
         ClassLoadingFixtures.ToClassDefaultTarget::class.java.name.toClass()
         assertFalse(ClassLoadingFixtures.InitFlags.toClassDefaultInitialized)
     }
 
-    /** Explicit initialization executes the target class static initializer. */
     @Test
     fun toClassInitializesWhenRequested() {
         ClassLoadingFixtures.ToClassExplicitTarget::class.java.name.toClass(initialize = true)
         assertTrue(ClassLoadingFixtures.InitFlags.toClassExplicitInitialized)
     }
 
-    /** Class candidates skip missing names and load a valid class with the default loader. */
     @Test
     fun variousClassLoadsWithoutLoader() {
         val name = ClassLoadingFixtures::class.java.name
         assertEquals(ClassLoadingFixtures::class.java, VariousClass("com.example.Missing", name).loadOrNull())
     }
 
-    /** Loading a class candidate does not initialize it by default. */
     @Test
     fun variousClassDoesNotInitializeByDefault() {
         VariousClass(ClassLoadingFixtures.VariousClassTarget::class.java.name).load()
         assertFalse(ClassLoadingFixtures.InitFlags.variousClassInitialized)
     }
 
-    /** Typed loading returns the matching class and null for missing class names. */
     @Test
     fun typedClassLoadingWorksWithClassTypeParameters() {
         val name = String::class.java.name
@@ -81,7 +79,6 @@ class ClassLoadingTest {
         assertEquals(String::class.java, loader.typeToClassOrNull(String::class.java))
     }
 
-    /** Typed lazy loading returns the matching class or null for a missing class. */
     @Test
     fun typedLazyClassWorksWithClassTypeParameters() {
         val loader = TypedLoader<CharSequence>()
@@ -91,7 +88,6 @@ class ClassLoadingTest {
         assertNull(missing)
     }
 
-    /** Repeated nullable lazy access attempts to load a missing class only once. */
     @Test
     fun nullableLazyClassLoadsMissingClassOnce() {
         val loader = CountingClassLoader()
@@ -100,7 +96,6 @@ class ClassLoadingTest {
         assertEquals(1, loader.count.get())
     }
 
-    /** Concurrent lazy access loads the class once and returns the same class to every caller. */
     @Test
     fun lazyClassLoadsOnceOnConcurrentAccess() {
         val loader = CountingClassLoader()
@@ -116,7 +111,6 @@ class ClassLoadingTest {
         assertEquals(listOf(ClassLoadingFixtures::class.java), results.distinct())
     }
 
-    /** Initialization failures return null, including repeated and typed loads. */
     @Test
     fun variousClassReturnsNullWhenInitializationFails() {
         val target = ClassLoadingFixtures.FailingLoadTarget::class.java
@@ -127,7 +121,6 @@ class ClassLoadingTest {
         assertNull(candidates.loadOrNull<Any>(initialize = true))
     }
 
-    /** Candidates with failed initializers are skipped and the selected fallback is initialized. */
     @Test
     fun variousClassInitializesFallbackAfterFailure() {
         val target = ClassLoadingFixtures.FallbackTarget::class.java
@@ -139,7 +132,6 @@ class ClassLoadingTest {
         assertEquals(target, candidates.loadOrNull<Any>(initialize = true))
     }
 
-    /** Nullable lazy loading caches null when candidate initialization fails. */
     @Test
     fun nullableLazyClassCachesInitializationFailure() {
         val candidates = VariousClass(ClassLoadingFixtures.FailingLazyTarget::class.java.name)
@@ -153,7 +145,6 @@ class ClassLoadingTest {
         assertEquals(1, loaderRequests)
     }
 
-    /** Nullable typed lazy loading initializes and caches a fallback after a failed candidate. */
     @Test
     fun nullableLazyClassCachesInitializedFallback() {
         val target = ClassLoadingFixtures.LazyFallbackTarget::class.java
@@ -169,7 +160,6 @@ class ClassLoadingTest {
         assertEquals(1, loaderRequests)
     }
 
-    /** Empty or missing candidates return null and the non-null loading entry throws. */
     @Test
     fun variousClassHandlesNoLoadableCandidates() {
         val empty = VariousClass()

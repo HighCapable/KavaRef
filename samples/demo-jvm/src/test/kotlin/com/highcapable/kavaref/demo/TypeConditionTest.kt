@@ -39,6 +39,9 @@ import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 import java.net.URLClassLoader
 
+/**
+ * Type conditions match generic and array types and respect class loader and unresolved-type boundaries.
+ */
 class TypeConditionTest {
 
     private val resolver = TypeConditionFixtures::class.resolve()
@@ -46,20 +49,17 @@ class TypeConditionTest {
     private fun wildcardMethods(matcher: WildcardTypeMatcher) =
         resolver.method { genericParameters(List::class.parameterizedBy(matcher)) }.map { it.self.name }.sorted()
 
-    /** String class names match parameter types in positive and negative conditions. */
     @Test
     fun stringTypesMatchParameters() {
         assertEquals(listOf("named"), resolver.method { parameters("java.lang.String", "java.lang.String") }.map { it.self.name })
         assertEquals(listOf("mixed"), resolver.method { parameterCount = 2; parametersNot("java.lang.String", "java.lang.String") }.map { it.self.name })
     }
 
-    /** A missing class name does not match a negative optional parameter condition. */
     @Test
     fun unresolvedStringTypeIsNotMatchedInOptionalMode() {
         assertEquals(0, resolver.optional(silent = true).method { name = "plain"; parametersNot("com.example.Missing") }.size)
     }
 
-    /** A missing parameter class name throws when optional mode is disabled. */
     @Test
     fun unresolvedStringTypeThrowsInNormalMode() {
         assertThrows(ClassNotFoundException::class.java) {
@@ -67,7 +67,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Missing class names are validated even when another part of the condition cannot match. */
     @Test
     fun unresolvedStringTypesThrowAcrossShortCircuitBoundaries() {
         val conditions = listOf<MethodCondition<TypeConditionFixtures>.() -> Unit>(
@@ -92,7 +91,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Missing class names make both positive and negative optional conditions fail closed. */
     @Test
     fun unresolvedStringTypesDoNotMatchAcrossOptionalShortCircuitBoundaries() {
         val conditions = listOf<MethodCondition<TypeConditionFixtures>.() -> Unit>(
@@ -111,7 +109,6 @@ class TypeConditionTest {
         conditions.forEach { condition -> assertEquals(emptyList<String>(), optional.method(condition).map { it.self.name }) }
     }
 
-    /** Single-type conditions reject vague types even when no members reach their filter. */
     @Test
     fun vagueSingleTypesAreRejectedBeforeMemberFiltering() {
         val vagueTypes = listOf(VagueType, VagueType::class, VagueType::class.java, VagueType::class.java.name)
@@ -126,28 +123,24 @@ class TypeConditionTest {
         }
     }
 
-    /** Vague types remain valid placeholders for parameter and exception positions. */
     @Test
     fun vagueTypesMatchParameterAndExceptionPositions() {
         assertEquals(listOf("mixed"), resolver.method { name = "mixed"; parameters(VagueType, String::class) }.map { it.self.name })
         assertEquals(listOf("exceptions"), resolver.method { exceptionTypes(VagueType, VagueType) }.map { it.self.name })
     }
 
-    /** Default and Object upper bounds match an unbounded wildcard. */
     @Test
     fun wildcardMatcherWithDefaultBoundsMatchesUnboundedWildcard() {
         assertEquals(listOf("unbounded"), wildcardMethods(WildcardTypeMatcher()))
         assertEquals(listOf("unbounded"), wildcardMethods(WildcardTypeMatcher(upperBounds = listOf(Any::class.toTypeMatcher()))))
     }
 
-    /** Wildcard conditions distinguish upper and lower bounds. */
     @Test
     fun wildcardMatcherMatchesBounds() {
         assertEquals(listOf("upperBounded"), wildcardMethods(WildcardTypeMatcher(upperBounds = listOf(Number::class.toTypeMatcher()))))
         assertEquals(listOf("lowerBounded"), wildcardMethods(WildcardTypeMatcher(lowerBounds = listOf(Number::class.toTypeMatcher()))))
     }
 
-    /** Repeated type parameter matchers are compared by position. */
     @Test
     fun typeParametersPreservesDuplicateMatchersByPosition() {
         val numberBound = NumberBoundTypeVarMatcher
@@ -161,7 +154,6 @@ class TypeConditionTest {
         )
     }
 
-    /** System class conditions can resolve application types without treating them as missing. */
     @Test
     fun systemClassConditionsResolveApplicationTypes() {
         val typeName = MethodCondition::class.java.name
@@ -179,7 +171,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Configured providers resolve isolated application types for system class conditions. */
     @Test
     fun systemClassConditionsUseConfiguredProvider() {
         val loader = isolatedLoader()
@@ -198,7 +189,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Explicit extension loaders do not fall back to a provider that can load the type. */
     @Test
     fun explicitExtensionLoaderDoesNotFallBack() {
         val previous = ClassLoaderProvider.classLoader
@@ -213,7 +203,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Declaring loaders retain their own class identities even when the provider has the same names. */
     @Test
     fun declaringLoaderKeepsSameNamedTypes() {
         val loader = isolatedLoader()
@@ -235,7 +224,6 @@ class TypeConditionTest {
         }
     }
 
-    /** A missing provider class falls back to the library loader. */
     @Test
     fun missingProviderTypeFallsBackToLibraryLoader() {
         val previous = ClassLoaderProvider.classLoader
@@ -252,7 +240,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Provider linkage and security failures are preserved instead of triggering another loader. */
     @Test
     fun providerFailuresDoNotFallBack() {
         val previous = ClassLoaderProvider.classLoader
@@ -277,7 +264,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Missing types remain nonmatching in positive and negative optional system class conditions. */
     @Test
     fun missingSystemClassConditionsFailClosed() {
         val scope = Any::class.resolve().optional(silent = true)
@@ -286,7 +272,6 @@ class TypeConditionTest {
         assertEquals(emptyList<String>(), scope.method { name = "equals"; parametersNot("com.example.Missing") }.map { it.self.name })
     }
 
-    /** Reference and primitive array names retain their dimensions and component identities. */
     @Test
     fun arrayTypeNamesPreserveComponents() {
         val loader = isolatedLoader()
@@ -315,7 +300,6 @@ class TypeConditionTest {
         }
     }
 
-    /** Invalid array descriptors remain missing types rather than resolving their apparent components. */
     @Test
     fun invalidArrayDescriptorsAreRejected() {
         val invalid = listOf("[Ljava.lang.String", "[L;", "[Ljava/lang/String;", "[Ljava.lang.String;;", "[V", "[".repeat(256) + "Ljava.lang.String;")

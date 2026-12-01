@@ -36,6 +36,9 @@ import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 
+/**
+ * Member handlers receive invocation context and preserve resolver state across replacement and copying.
+ */
 class HandlerTest {
 
     private val target = HandlerFixtures.Target("target")
@@ -107,7 +110,6 @@ class HandlerTest {
         override fun invoke(method: Method, instance: Any?, args: Array<out Any?>) = error("failed")
     }
 
-    /** Method handlers receive the accessible member, bound instance and invocation arguments. */
     @Test
     fun methodHandlerReceivesMemberInstanceAndArguments() {
         val handler = RecordingMethodHandler()
@@ -119,7 +121,6 @@ class HandlerTest {
         assertTrue(handler.accessible)
     }
 
-    /** Method invocation returns the handler result through regular and typed entry points. */
     @Test
     fun methodHandlerResultIsReturned() {
         val resolver = greet().of(target).withHandler(RecordingMethodHandler(result = "handled"))
@@ -128,7 +129,6 @@ class HandlerTest {
         assertEquals("handled", resolver.invokeQuietly<String>("hi "))
     }
 
-    /** Handler failures propagate normally and return null through quiet invocation. */
     @Test
     fun methodHandlerFailureIsIgnoredQuietly() {
         val resolver = greet().of(target).withHandler(FailingMethodHandler)
@@ -136,7 +136,6 @@ class HandlerTest {
         assertNull(resolver.invokeQuietly("hi "))
     }
 
-    /** Attaching a handler creates a new resolver without changing the original invocation. */
     @Test
     fun withHandlerReturnsNewResolverAndKeepsOriginal() {
         val original = greet().of(target)
@@ -146,7 +145,6 @@ class HandlerTest {
         assertEquals("handled", derived.invoke("hi "))
     }
 
-    /** The latest handler receives invocations instead of the previous handler. */
     @Test
     fun withHandlerReplacesPreviousHandler() {
         val first = RecordingMethodHandler(result = "first")
@@ -156,7 +154,6 @@ class HandlerTest {
         assertNull(first.method)
     }
 
-    /** Attaching a handler preserves the bound instance and rejects rebinding. */
     @Test
     fun withHandlerKeepsInstanceThatCannotBeSetAgain() {
         val resolver = greet().of(target).withHandler(RecordingMethodHandler())
@@ -164,7 +161,6 @@ class HandlerTest {
         assertThrows(IllegalStateException::class.java) { resolver.of(other) }
     }
 
-    /** Copying a method resolver preserves its handler and allows a new instance binding. */
     @Test
     fun copyKeepsHandlerWithoutInstance() {
         val handler = RecordingMethodHandler()
@@ -173,7 +169,6 @@ class HandlerTest {
         assertSame(other, handler.instance)
     }
 
-    /** Field handlers receive reads and writes for the bound instance. */
     @Test
     fun fieldHandlerReceivesGetAndSet() {
         val handler = RecordingFieldHandler()
@@ -185,7 +180,6 @@ class HandlerTest {
         assertSame(target, handler.instance)
     }
 
-    /** Static field handlers receive a null instance. */
     @Test
     fun fieldHandlerReceivesNullInstanceForStaticField() {
         val handler = RecordingFieldHandler()
@@ -193,7 +187,6 @@ class HandlerTest {
         assertNull(handler.instance)
     }
 
-    /** Copying a field resolver preserves its handler and allows a new instance binding. */
     @Test
     fun fieldCopyKeepsHandlerWithoutInstance() {
         val handler = RecordingFieldHandler()
@@ -202,7 +195,6 @@ class HandlerTest {
         assertSame(other, handler.instance)
     }
 
-    /** Constructor handlers receive the accessible constructor and creation arguments. */
     @Test
     fun constructorHandlerReceivesConstructorAndArguments() {
         val handler = RecordingConstructorHandler()
@@ -216,7 +208,6 @@ class HandlerTest {
         assertEquals(listOf("typed"), handler.args)
     }
 
-    /** Skipping accessibility changes preserves access failures for private members. */
     @Test
     fun requireAccessibleCanBeSkipped() {
         val hidden = HandlerFixtures.Target::class.resolve().firstMethod { name = "hidden" }.of(target)

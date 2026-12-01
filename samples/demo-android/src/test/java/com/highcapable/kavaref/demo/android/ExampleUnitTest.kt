@@ -24,9 +24,11 @@ package com.highcapable.kavaref.demo.android
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Adding two and two yields four.
+ */
 class ExampleUnitTest {
 
-    /** Adding two and two yields four. */
     @Test
     fun addition_isCorrect() {
         assertEquals(4, 2 + 2)
