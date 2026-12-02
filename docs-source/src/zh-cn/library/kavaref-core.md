@@ -513,12 +513,9 @@ KavaRef 会打印完整的异常内容以供调试，在使用 `optional()` 时�
 
 ``` :no-line-numbers
 No method found matching the condition for the current class.
-+------------------------------------------------+
-| class com.demo                                 |
-+------------+-----------------------------------+
-| name       | doNonExistentMethod               |
-| parameters | [class java.lang.String, boolean] |
-+------------+-----------------------------------+
+class com.demo
+  name: doNonExistentMethod
+  parameters: [class java.lang.String, boolean]
 ```
 
 如果 [自由条件](#自由条件) 在过滤过程中抛出了异常，这些条件会在表格中以 `[!]` 标记，并在下方按照条件名称列出抛出异常的成员及其完整的异常堆栈。
@@ -543,12 +540,10 @@ Test::class.resolve()
 
 ``` :no-line-numbers
 No method found matching the condition for the current class.
-+------------------------------------------------------+
-| class com.demo                                       |
-+----------------------------+-------------------------+
-| returnTypeCondition        | [!] (Runtime Condition) |
-| genericReturnTypeCondition | [-] (Runtime Condition) |
-+----------------------------+-------------------------+
+class com.demo
+  returnTypeCondition: [!] (Runtime Condition)
+  genericReturnTypeCondition: [-] (Runtime Condition)
+
 Suggestion: ...
 [!] Exceptions thrown by runtime conditions:
 [returnTypeCondition]

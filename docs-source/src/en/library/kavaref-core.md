@@ -538,12 +538,9 @@ KavaRef prints the complete exception content for debugging, and when using `opt
 
 ``` :no-line-numbers
 No method found matching the condition for the current class.
-+------------------------------------------------+
-| class com.demo                                 |
-+------------+-----------------------------------+
-| name       | doNonExistentMethod               |
-| parameters | [class java.lang.String, boolean] |
-+------------+-----------------------------------+
+class com.demo
+  name: doNonExistentMethod
+  parameters: [class java.lang.String, boolean]
 ```
 
 If the [Freedom Conditions](#freedom-conditions) throw exceptions during filtering, these conditions will be marked with `[!]` in the table,
@@ -571,12 +568,10 @@ The printed exception content is as follows.
 
 ``` :no-line-numbers
 No method found matching the condition for the current class.
-+------------------------------------------------------+
-| class com.demo                                       |
-+----------------------------+-------------------------+
-| returnTypeCondition        | [!] (Runtime Condition) |
-| genericReturnTypeCondition | [-] (Runtime Condition) |
-+----------------------------+-------------------------+
+class com.demo
+  returnTypeCondition: [!] (Runtime Condition)
+  genericReturnTypeCondition: [-] (Runtime Condition)
+
 Suggestion: ...
 [!] Exceptions thrown by runtime conditions:
 [returnTypeCondition]
