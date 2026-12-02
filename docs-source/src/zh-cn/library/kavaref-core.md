@@ -400,6 +400,8 @@ Test::class.resolve()
 
 `superclass()` 仅对当前的过滤条件生效，在同一个 `resolve()` 中创建的其它过滤条件不会受到影响。
 
+你还可以通过 `superclass` 的 `filter` 参数选择在哪些类中查找成员。`filter` 从当前 `Class` 开始，返回 `true` 时会在这个类中查找成员，返回 `false` 时会跳过这个类，继续查找下一个类。
+
 :::
 
 ::: danger
@@ -430,6 +432,8 @@ Test::class.resolve()
 `superclass(interfaces = true)` 会先按照 `superclass()` 的方式过滤全部超类，然后再过滤全部接口，子接口总是会在其父接口之前被过滤。
 
 接口中的 default 方法、静态方法与常量都可以被过滤到。
+
+如果上述示例中的 `Test` 自身也声明了 `doApiTask`，但你只希望得到接口中声明的方法，可以将条件改为 `superclass(interfaces = true) { it.isInterface }`。
 
 :::
 

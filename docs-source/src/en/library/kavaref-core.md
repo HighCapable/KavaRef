@@ -421,6 +421,10 @@ superclasses until `java.lang.Object` (including `java.lang.Object` itself).
 `superclass()` only takes effect on the current filter condition,
 other filter conditions created in the same `resolve()` will not be affected.
 
+You can use the `filter` parameter of `superclass` to choose which classes to search for members.
+The filter starts with the current `Class`.
+Returning `true` searches that class for members; returning `false` skips it and continues with the next class.
+
 :::
 
 ::: danger
@@ -436,7 +440,8 @@ If you also need to filter the members in interfaces, such as default methods in
 > The following example
 
 ```kotlin
-// Suppose this is an instance of this Class, it implements the interface that declares the doApiTask method.
+// Suppose this is an instance of this Class,
+// it implements the interface that declares the doApiTask method.
 val test: Test
 // Call and execute with KavaRef.
 Test::class.resolve()
@@ -453,6 +458,8 @@ Test::class.resolve()
 a sub-interface is always filtered before its super-interfaces.
 
 Default methods, static methods and constants in interfaces can all be filtered.
+
+If the example above's `Test` itself also declares `doApiTask`, but you only want the method declared in an interface, use `superclass(interfaces = true) { it.isInterface }`.
 
 :::
 
