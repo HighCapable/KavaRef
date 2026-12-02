@@ -120,6 +120,8 @@ class ClassLoadingInstrumentedTest {
         val candidates = VariousClass("com.example.Missing", target.name)
 
         assertEquals(target, candidates.loadOrNull(initialize = false))
+        assertThrows(NoClassDefFoundError::class.java) { candidates.load(initialize = true) }
+        assertThrows(NoClassDefFoundError::class.java) { VariousClass(target.name, "com.example.Missing").load(initialize = true) }
         assertNull(candidates.loadOrNull(initialize = true))
         assertNull(candidates.loadOrNull<Any>(initialize = true))
     }
@@ -166,12 +168,16 @@ class ClassLoadingInstrumentedTest {
     @Test
     fun variousClassHandlesNoLoadableCandidates() {
         val empty = VariousClass()
-        val missing = VariousClass("com.example.Missing")
+        val missing = VariousClass("com.example.Missing", "com.example.AlsoMissing")
+        val lazyMissing by lazyClass(missing)
 
         assertNull(empty.loadOrNull(initialize = true))
         assertNull(missing.loadOrNull(initialize = true))
         assertThrows(NoClassDefFoundError::class.java) { empty.load(initialize = true) }
-        assertThrows(NoClassDefFoundError::class.java) { missing.load(initialize = true) }
+        val failure = assertThrows(ClassNotFoundException::class.java) { missing.load(initialize = true) }
+        assertEquals("Failed to match any class of VariousClass [com.example.Missing, com.example.AlsoMissing]", failure.message)
+        assertThrows(ClassNotFoundException::class.java) { missing.load<Any>() }
+        assertThrows(ClassNotFoundException::class.java) { lazyMissing }
     }
 
     /** A [ClassLoader] that counts the loading attempts, each attempt takes a while to expose concurrent loading. */
