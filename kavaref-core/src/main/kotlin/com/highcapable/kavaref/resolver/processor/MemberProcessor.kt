@@ -411,29 +411,24 @@ object MemberProcessor {
             "Members in superclasses are not reflected in the current class, you can try adding superclass() to your condition and try again"
         else "Check if the conditions are correct and valid, and try again"
 
-        val conditionTable = buildConditionTable(context, condition, configuration)
+        val conditions = formatConditions(context, condition, configuration)
         val isOptional = configuration.optional != MemberCondition.Configuration.Optional.NO
         val message = when (condition) {
-            is MethodCondition -> "No method found matching the condition for the current class$superclassNote.\n" +
-                conditionTable + "\n" +
-                "Suggestion: $memberSuggestion"
-            is ConstructorCondition -> "No constructor found matching the condition for the current class.\n" +
-                conditionTable + "\n" +
+            is MethodCondition -> "No method found matching the condition for the current class$superclassNote.\n$conditions\n\nSuggestion: $memberSuggestion"
+            is ConstructorCondition -> "No constructor found matching the condition for the current class.\n$conditions\n\n" +
                 "Suggestion: Constructors are not inherited from the superclass, check if the conditions are correct and valid, and try again"
-            is FieldCondition -> "No field found matching the condition for the current class$superclassNote.\n" +
-                conditionTable + "\n" +
-                "Suggestion: $memberSuggestion"
+            is FieldCondition -> "No field found matching the condition for the current class$superclassNote.\n$conditions\n\nSuggestion: $memberSuggestion"
             else -> error("Unsupported condition type: $condition")
         }
 
-        // List every exception with its stack trace under its condition, keep the same order as the condition table.
+        // List every exception under its condition in the same order as the conditions above.
         val failuresNote = condition.conditionStringMap.keys.mapNotNull { name -> context.failures[name]?.let { name to it } }
             .joinToString("\n") { (name, failures) ->
-                "[$name]\n" + failures.joinToString("\n") { (member, throwable) ->
-                    "- ${member.toStringIgnore()}\n${throwable.stackTraceToString().trim()}"
+                "  [$name]\n" + failures.joinToString("\n") { (member, throwable) ->
+                    "    - ${member.toStringIgnore()}\n" + throwable.stackTraceToString().trimEnd('\r', '\n').prependIndent("      ")
                 }
-            }.takeIf { it.isNotEmpty() }?.let { "$FAILURE_MARK Exceptions thrown by runtime conditions:\n$it\n" }.orEmpty()
-        val exceptionMessage = "$message\n$failuresNote$exceptionNote\n$PRODUCT_DESCRIPTION"
+            }.takeIf { it.isNotEmpty() }?.let { "\n\n$FAILURE_MARK Exceptions thrown by runtime conditions:\n$it" }.orEmpty()
+        val exceptionMessage = "$message$failuresNote\n$exceptionNote\n$PRODUCT_DESCRIPTION"
 
         return if (!isOptional) throw when (condition) {
             is MethodCondition -> NoSuchMethodException(exceptionMessage)
@@ -441,8 +436,7 @@ object MemberProcessor {
             is FieldCondition -> NoSuchFieldException(exceptionMessage)
             else -> error("Unsupported condition type: $condition")
         } else {
-            if (configuration.optional == MemberCondition.Configuration.Optional.NOTICE)
-                KavaRefRuntime.warn("$message\n$failuresNote".trim())
+            if (configuration.optional == MemberCondition.Configuration.Optional.NOTICE) KavaRefRuntime.warn("$message$failuresNote")
             emptyList()
         }
     }
@@ -622,60 +616,29 @@ object MemberProcessor {
         return true
     }
 
-    private fun <T : Any> buildConditionTable(
+    private fun <T : Any> formatConditions(
         context: ResolveContext,
         condition: MemberCondition<*, *, *>,
         configuration: MemberCondition.Configuration<T>
     ) = runCatching {
-        fun displayWidth(str: String) = str.sumOf { if (it.code > 127L) 2L else 1L }.toInt()
-
-        fun padDisplay(str: String, targetWidth: Int): String {
-            val currentWidth = displayWidth(str)
-            val padding = targetWidth - currentWidth
-            return if (padding > 0) str + " ".repeat(padding) else str
+        buildString {
+            append(configuration.declaringClass.toStringIgnore())
+            condition.conditionStringMap.forEach { (label, value) ->
+                val displayValue = when (value) {
+                    null -> null
+                    is Function<*> -> when (label) {
+                        in context.failures -> "$FAILURE_MARK (Runtime Condition)"
+                        !in context.evaluatedConditions -> "$NOT_EVALUATED_MARK (Runtime Condition)"
+                        else -> "(Runtime Condition)"
+                    }
+                    is Collection<*> -> if (value.isEmpty()) null else VagueType.format(value)
+                    else -> VagueType.format(value)
+                    // Remove the Kotlin reflection warning message.
+                }?.toStringIgnore() ?: return@forEach
+                append("\n  $label: ").append(displayValue.lineSequence().joinToString("\n    "))
+            }
         }
-
-        val rows = condition.conditionStringMap.mapNotNull { (label, value) ->
-            val displayValue = when (value) {
-                null -> null
-                is Function<*> -> when (label) {
-                    in context.failures -> "$FAILURE_MARK (Runtime Condition)"
-                    !in context.evaluatedConditions -> "$NOT_EVALUATED_MARK (Runtime Condition)"
-                    else -> "(Runtime Condition)"
-                }
-                is Collection<*> -> if (value.isEmpty()) null else VagueType.format(value)
-                else -> VagueType.format(value)
-                // Remove the Kotlin reflection warning message.
-            }?.toStringIgnore()
-            displayValue?.let { label to it }
-        }
-
-        if (rows.isEmpty()) return@runCatching configuration.declaringClass.toString()
-
-        val originalLabelWidth = rows.maxOf { displayWidth(it.first) }
-        val originalValueWidth = rows.maxOf { displayWidth(it.second) }
-
-        val headerText = configuration.declaringClass.toStringIgnore()
-        val headerWidth = displayWidth(headerText)
-
-        val contentWidth = originalLabelWidth + originalValueWidth + 3 // 3: " | "
-
-        // If header is wider, increase value column width.
-        val extraPadding = (headerWidth - contentWidth).coerceAtLeast(0)
-
-        val labelWidth = originalLabelWidth
-        val valueWidth = originalValueWidth + extraPadding
-
-        val border = "+-${"-".repeat(labelWidth)}-+-${"-".repeat(valueWidth)}-+"
-        val headerBorder = "+-${"-".repeat(labelWidth + valueWidth + 3)}-+"
-        val header = "| ${padDisplay(headerText, labelWidth + valueWidth + 3)} |"
-
-        val content = rows.joinToString("\n") { (label, value) ->
-            "| ${padDisplay(label, labelWidth)} | ${padDisplay(value, valueWidth)} |"
-        }
-
-        return@runCatching listOf(headerBorder, header, border, content, border).joinToString("\n")
-    }.getOrDefault("${configuration.declaringClass.toStringIgnore()}\nFailed to build condition table.")
+    }.getOrDefault("${configuration.declaringClass.toStringIgnore()}\nFailed to format conditions.")
 
     /**
      * Gets the source-level modifiers of the member.
