@@ -19,7 +19,6 @@
  *
  * This file is created by fankes on 2026/10/6.
  */
-
 package com.highcapable.kavaref.demo.android;
 
 @SuppressWarnings("unused")

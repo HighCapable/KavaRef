@@ -19,7 +19,6 @@
  *
  * This file is created by fankes on 2026/10/8.
  */
-
 package com.highcapable.kavaref.demo;
 
 @SuppressWarnings("ALL")
