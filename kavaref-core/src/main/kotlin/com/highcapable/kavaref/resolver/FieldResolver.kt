@@ -73,22 +73,22 @@ class FieldResolver<T : Any> internal constructor(
     override fun copy() = FieldResolver<T>(self).also { it.handler = handler }
 
     /**
-     * Gets the value of the field and casts it to [T].
+     * Gets the value of the field and casts it to [V].
      * @see Field.get
      * @see getQuietly
-     * @return [T] or null.
+     * @return [V] or null.
      */
     @JvmName("getTyped")
-    fun <T> get() = get() as T?
+    fun <V> get() = get() as V?
 
     /**
-     * Gets the value of the field, casts it to [T] and ignores any exceptions.
+     * Gets the value of the field, casts it to [V] and ignores any exceptions.
      * @see Field.get
      * @see get
-     * @return [T] or null.
+     * @return [V] or null.
      */
     @JvmName("getQuietlyTyped")
-    fun <T> getQuietly() = getQuietly() as T?
+    fun <V> getQuietly() = getQuietly() as V?
 
     /**
      * Gets the value of the field.

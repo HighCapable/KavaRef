@@ -65,22 +65,22 @@ class MethodResolver<T : Any> internal constructor(
     override fun copy() = MethodResolver<T>(self).also { it.handler = handler }
 
     /**
-     * Invokes the method with the given arguments and casts the result to [T].
+     * Invokes the method with the given arguments and casts the result to [R].
      * @see Method.invoke
      * @see invokeQuietly
-     * @return [T] or null.
+     * @return [R] or null.
      */
     @JvmName("invokeTyped")
-    fun <T> invoke(vararg args: Any?) = invoke(*args) as T?
+    fun <R> invoke(vararg args: Any?) = invoke(*args) as R?
 
     /**
-     * Invokes the method with the given arguments, casts the result to [T] and ignores any exceptions.
+     * Invokes the method with the given arguments, casts the result to [R] and ignores any exceptions.
      * @see Method.invoke
      * @see invoke
-     * @return [T] or null.
+     * @return [R] or null.
      */
     @JvmName("invokeQuietlyTyped")
-    fun <T> invokeQuietly(vararg args: Any?) = invokeQuietly(*args) as T?
+    fun <R> invokeQuietly(vararg args: Any?) = invokeQuietly(*args) as R?
 
     /**
      * Invokes the method with the given arguments.

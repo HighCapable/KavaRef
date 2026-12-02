@@ -69,13 +69,13 @@ class ConstructorResolver<T : Any> internal constructor(
     }
 
     /**
-     * Creates a new instance of the class represented by this constructor and casts it to the specified type [T].
+     * Creates a new instance of the class represented by this constructor and casts it to the specified type [R].
      * @see Constructor.newInstance
      * @see createAsTypeQuietly
      * @see createQuietly
-     * @return [T]
+     * @return [R]
      */
-    fun <T> createAsType(vararg args: Any?) = create(*args) as T
+    fun <R> createAsType(vararg args: Any?) = create(*args) as R
 
     /**
      * Creates a new instance of the class represented by this constructor and ignores any exceptions.
@@ -89,12 +89,12 @@ class ConstructorResolver<T : Any> internal constructor(
 
     /**
      * Creates a new instance of the class represented by this constructor and casts it to the
-     * specified type [T] and ignores any exceptions.
+     * specified type [R] and ignores any exceptions.
      * @see Constructor.newInstance
      * @see create
      * @see createAsType
      * @see createQuietly
-     * @return [T] or null.
+     * @return [R] or null.
      */
-    fun <T> createAsTypeQuietly(vararg args: Any?) = createQuietly(*args) as T?
+    fun <R> createAsTypeQuietly(vararg args: Any?) = createQuietly(*args) as R?
 }
