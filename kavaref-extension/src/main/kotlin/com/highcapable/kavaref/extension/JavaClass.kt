@@ -202,24 +202,36 @@ class VariousClass(vararg names: String) {
     /**
      * Loads the first class that matches the given names using the specified [ClassLoader].
      *
-     * If no class is found, it throws a [NoClassDefFoundError].
+     * A loading or initialization failure skips the current candidate and tries the next name.
      * @see loadOrNull
      * @param loader the [ClassLoader] to load the class, default is [ClassLoaderProvider.classLoader],
      * if it is also null, the [ClassLoader] that loaded KavaRef will be used.
      * @param initialize whether to initialize the class with [loader], default is false.
      * @return [Class]
-     * @throws NoClassDefFoundError if no class is found.
+     * @throws ClassNotFoundException if at least one name was supplied and every lookup threw [ClassNotFoundException].
+     * @throws NoClassDefFoundError if no names were supplied or no candidate loaded and at least one failed for another reason.
      */
     @JvmOverloads
-    fun load(loader: ClassLoader? = null, initialize: Boolean = false) = loadOrNull(loader, initialize)
-        ?: throw NoClassDefFoundError("Failed to match any class of VariousClass $classNames")
+    fun load(loader: ClassLoader? = null, initialize: Boolean = false): Class<Any> {
+        var allMissing = classNames.isNotEmpty()
+        classNames.forEach { name ->
+            runCatching { name.toClass(loader, initialize) }.onSuccess { return it }.onFailure {
+                if (it !is ClassNotFoundException) allMissing = false
+            }
+        }
+
+        val message = "Failed to match any class of VariousClass $classNames"
+        if (allMissing) throw ClassNotFoundException(message)
+        throw NoClassDefFoundError(message)
+    }
 
     /**
      * Loads the first class that matches the given names using the specified [ClassLoader] and casts it to [Class]<[T]>.
      * @see load
      * @see loadOrNull
      * @return [Class]<[T]>
-     * @throws NoClassDefFoundError if no class is found.
+     * @throws ClassNotFoundException if at least one name was supplied and every lookup threw [ClassNotFoundException].
+     * @throws NoClassDefFoundError if no names were supplied or no candidate loaded and at least one failed for another reason.
      */
     @JvmOverloads
     @JvmName("loadTyped")
