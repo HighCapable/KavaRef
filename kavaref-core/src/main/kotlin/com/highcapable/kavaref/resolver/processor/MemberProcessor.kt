@@ -152,9 +152,13 @@ object MemberProcessor {
         configuration: MemberCondition.Configuration<T>,
         result: (declaringClass: Class<*>) -> List<R>
     ): List<R> {
-        configuration.declaringClass.searchClasses(condition.superclassMode(configuration)).forEach { declaringClass ->
-            result(declaringClass).takeIf { it.isNotEmpty() }?.let { return it }
-        }
+        configuration.declaringClass.searchClasses(condition.superclassMode(configuration))
+            .filterCondition(context, configuration, MemberCondition.SUPERCLASS_FILTER, condition.superclassFilter) { filter, type ->
+                filter(type)
+            }
+            .forEach { declaringClass ->
+                result(declaringClass).takeIf { it.isNotEmpty() }?.let { return it }
+            }
 
         return throwIfNotOptional(context, condition, configuration)
     }
@@ -424,8 +428,8 @@ object MemberProcessor {
         // List every exception under its condition in the same order as the conditions above.
         val failuresNote = condition.conditionStringMap.keys.mapNotNull { name -> context.failures[name]?.let { name to it } }
             .joinToString("\n") { (name, failures) ->
-                "  [$name]\n" + failures.joinToString("\n") { (member, throwable) ->
-                    "    - ${member.toStringIgnore()}\n" + throwable.stackTraceToString().trimEnd('\r', '\n').prependIndent("      ")
+                "  [$name]\n" + failures.joinToString("\n") { (candidate, throwable) ->
+                    "    - ${candidate.toStringIgnore()}\n" + throwable.stackTraceToString().trimEnd('\r', '\n').prependIndent("      ")
                 }
             }.takeIf { it.isNotEmpty() }?.let { "\n\n$FAILURE_MARK Exceptions thrown by runtime conditions:\n$it" }.orEmpty()
         val exceptionMessage = "$message$failuresNote\n$exceptionNote\n$PRODUCT_DESCRIPTION"
@@ -471,7 +475,7 @@ object MemberProcessor {
      * Filters by a runtime condition, an exception thrown by it is treated as not matched
      * and recorded in [context] to be reported if no member is found.
      */
-    private fun <T : MemberAccessor, R> Sequence<T>.filterCondition(
+    private fun <T : Any, R> Sequence<T>.filterCondition(
         context: ResolveContext,
         configuration: MemberCondition.Configuration<*>,
         name: String,
@@ -480,9 +484,10 @@ object MemberProcessor {
     ) = filter(configuration, name, key) { conditionKey, value ->
         context.markEvaluated(name)
         runCatching { predicate(conditionKey, value) }.getOrElse {
-            context.addFailure(name, value.member, it)
+            val candidate = if (value is MemberAccessor) value.member else value
+            context.addFailure(name, candidate, it)
             if (configuration.shouldLogFilterDebug())
-                KavaRefRuntime.debug("[FILTER] [ERROR] $name: ${value.member.toStringIgnore()}", it)
+                KavaRefRuntime.debug("[FILTER] [ERROR] $name: ${candidate.toStringIgnore()}", it)
             false
         }
     }
@@ -722,8 +727,8 @@ object MemberProcessor {
             field = mutableSetOf<String>()
 
         /** The exceptions thrown by runtime conditions, grouped by the condition name. */
-        val failures: Map<String, List<Pair<Member, Throwable>>>
-            field = linkedMapOf<String, MutableList<Pair<Member, Throwable>>>()
+        val failures: Map<String, List<Pair<Any, Throwable>>>
+            field = linkedMapOf<String, MutableList<Pair<Any, Throwable>>>()
 
         fun resolve(name: String) = resolved.getOrPut(name) {
             runCatching {
@@ -765,8 +770,8 @@ object MemberProcessor {
             evaluatedConditions += name
         }
 
-        fun addFailure(name: String, member: Member, throwable: Throwable) {
-            failures.getOrPut(name) { mutableListOf() } += member to throwable
+        fun addFailure(name: String, candidate: Any, throwable: Throwable) {
+            failures.getOrPut(name) { mutableListOf() } += candidate to throwable
         }
     }
 

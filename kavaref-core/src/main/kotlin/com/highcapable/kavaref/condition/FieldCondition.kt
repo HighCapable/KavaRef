@@ -69,6 +69,7 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
 
     override fun superclass() = apply { super.superclass() }
     override fun superclass(interfaces: Boolean) = apply { super.superclass(interfaces) }
+    override fun superclass(interfaces: Boolean, filter: (Class<*>) -> Boolean) = apply { super.superclass(interfaces, filter) }
 
     /** @see Field.isEnumConstant */
     fun isEnumConstant(isEnumConstant: Boolean) = apply {

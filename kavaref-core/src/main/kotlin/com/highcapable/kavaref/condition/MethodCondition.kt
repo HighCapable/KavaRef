@@ -116,6 +116,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
 
     override fun superclass() = apply { super.superclass() }
     override fun superclass(interfaces: Boolean) = apply { super.superclass(interfaces) }
+    override fun superclass(interfaces: Boolean, filter: (Class<*>) -> Boolean) = apply { super.superclass(interfaces, filter) }
 
     /** @see Method.getReturnType */
     fun returnType(type: Any) = apply {

@@ -127,6 +127,11 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     @set:JvmSynthetic
     internal var superclassMode = Configuration.Superclass.NO
 
+    /** The class filter set by [superclass] for this condition only. */
+    @get:JvmSynthetic
+    @set:JvmSynthetic
+    internal var superclassFilter: ((Class<*>) -> Boolean)? = null
+
     /** The names of the empty conditions that have been set. */
     @get:JvmSynthetic
     internal val emptyConditions = mutableSetOf<String>()
@@ -251,6 +256,20 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     }
 
     /**
+     * Enables superclass mode for this condition only.
+     *
+     * It does not affect other conditions created from the same scope.
+     * @param interfaces whether to search all the interfaces after the superclasses.
+     * @param filter whether to search the members of each class, including the current class.
+     * @see Configuration.Superclass.NORMAL
+     * @see Configuration.Superclass.INCLUDE_INTERFACES
+     */
+    open fun superclass(interfaces: Boolean = false, filter: (Class<*>) -> Boolean) = apply {
+        superclass(interfaces)
+        superclassFilter = filter
+    }
+
+    /**
      * Initializes the copied data from this condition to the new condition.
      * @param newSelf the new condition instance.
      */
@@ -266,6 +285,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         newSelf.annotationsNot.addAll(annotationsNot)
         newSelf.genericString = genericString
         newSelf.superclassMode = superclassMode
+        newSelf.superclassFilter = superclassFilter
         newSelf.emptyConditions.addAll(emptyConditions)
     }
 
@@ -298,6 +318,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         }
         other.genericString?.let { genericString = it }
         superclassMode = maxOf(superclassMode, other.superclassMode)
+        other.superclassFilter?.let { superclassFilter = it }
         emptyConditions.addAll(other.emptyConditions)
     }
 
@@ -336,7 +357,8 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         ANNOTATIONS_NOT to annotationsNot,
         EMPTY_ANNOTATIONS to emptyConditionOf(EMPTY_ANNOTATIONS),
         EMPTY_ANNOTATIONS_NOT to emptyConditionOf(EMPTY_ANNOTATIONS_NOT),
-        GENERIC_STRING to genericString
+        GENERIC_STRING to genericString,
+        SUPERCLASS_FILTER to superclassFilter
     )
 
     /**
@@ -360,6 +382,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         const val EMPTY_ANNOTATIONS = "emptyAnnotations"
         const val EMPTY_ANNOTATIONS_NOT = "emptyAnnotationsNot"
         const val GENERIC_STRING = "genericString"
+        const val SUPERCLASS_FILTER = "superclassFilter"
     }
 
     /**
