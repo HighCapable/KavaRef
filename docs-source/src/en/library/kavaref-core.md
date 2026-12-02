@@ -773,8 +773,8 @@ Test::class.resolve()
 
 ::: danger
 
-Reused use of `build(...)` will no longer be allowed for creation when `MemberCondition.Configuration` is set.
-At this point you need to use `copy()` to copy and create a new `MemberCondition`.
+Once a `MemberCondition` has a `MemberCondition.Configuration`, you can still call `build()` repeatedly to look up members, but you cannot reconfigure it through `build(...)`.
+To use a different configuration, call `copy()` to create a new `MemberCondition`.
 
 Similarly, `InstanceAwareResolver` is not allowed to duplicately set up new instances after setting the instance via `MemberCondition.Configuration.memberInstance` or `of(instance)`.
 At this time, you also need to use `copy()` to copy and create a new `InstanceAwareResolver`.

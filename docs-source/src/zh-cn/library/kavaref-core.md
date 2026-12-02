@@ -737,8 +737,7 @@ Test::class.resolve()
 
 ::: danger
 
-当 `MemberCondition` 已经设置 `MemberCondition.Configuration` 时将不再允许重复使用 `build(...)` 进行创建，
-此时你需要使用 `copy()` 来复制并创建一份新的 `MemberCondition`。
+当 `MemberCondition` 已经设置 `MemberCondition.Configuration` 时仍可重复调用 `build()` 进行查找，但不再允许通过 `build(...)` 重复配置，此时若要使用其他配置，你需要使用 `copy()` 来复制并创建一份新的 `MemberCondition`。
 
 同样地，`InstanceAwareResolver` 在通过 `MemberCondition.Configuration.memberInstance` 或 `of(instance)` 设置实例后也不允许重复设置新的实例，
 此时你也需要使用 `copy()` 来复制并创建一份新的 `InstanceAwareResolver`。
