@@ -187,6 +187,7 @@ object ClassLoaderProvider {
      *
      * If null, the [ClassLoader] that loaded KavaRef will be used.
      */
+    @Volatile
     var classLoader: ClassLoader? = null
 }
 
@@ -458,7 +459,7 @@ fun <T : Any> lazyClassOrNull(
  * @see String.toClassOrNull
  * @receiver the class name to be converted.
  * @param loader [ClassLoader] to load the class, default is [ClassLoaderProvider.classLoader],
- * if it is also null, the [ClassLoader] that loaded `KavaRef` will be used.
+ * if it is also null, the [ClassLoader] that loaded KavaRef will be used.
  * @param initialize whether to initialize the class with [loader], default is false.
  * @return [Class]
  */
@@ -485,7 +486,7 @@ fun <T : Any> String.toClass(loader: ClassLoader? = null, initialize: Boolean = 
  * @see String.toClass
  * @receiver the class name to be converted.
  * @param loader [ClassLoader] to load the class, default is [ClassLoaderProvider.classLoader],
- * if it is also null, the [ClassLoader] that loaded `KavaRef` will be used.
+ * if it is also null, the [ClassLoader] that loaded KavaRef will be used.
  * @param initialize whether to initialize the class with [loader], default is false.
  * @return [Class] or null if the class is not found.
  */

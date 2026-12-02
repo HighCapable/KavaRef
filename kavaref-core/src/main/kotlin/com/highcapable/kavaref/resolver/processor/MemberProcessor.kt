@@ -69,6 +69,7 @@ object MemberProcessor {
      *
      * You can change this resolver to use a custom member resolver, which will affect global behavior.
      */
+    @Volatile
     @JvmStatic
     var globalResolver: Resolver = Resolver()
 

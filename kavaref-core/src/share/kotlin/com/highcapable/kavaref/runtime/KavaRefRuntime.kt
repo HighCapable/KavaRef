@@ -28,6 +28,7 @@ package com.highcapable.kavaref.runtime
  */
 object KavaRefRuntime {
 
+    @Volatile
     private var logger: Logger = DefaultLogger()
 
     /**
@@ -96,6 +97,7 @@ object KavaRefRuntime {
      * Use `KavaRef` to control it.
      * @return [LogLevel]
      */
+    @Volatile
     @get:JvmSynthetic
     @set:JvmSynthetic
     internal var logLevel = LogLevel.WARN
