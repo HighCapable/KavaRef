@@ -55,9 +55,9 @@ class ResolverInstrumentedTest {
     @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
+        assertTrue(method.self.makeAccessible { error("Unexpected access failure: $it") })
+        assertTrue(method.self.makeAccessible())
         repeat(3) { assertEquals("private", method.invoke()) }
-        assertTrue(method.self.makeAccessible())
-        assertTrue(method.self.makeAccessible())
     }
 
     @Test
@@ -112,7 +112,9 @@ class ResolverInstrumentedTest {
         assertThrows(ClassNotFoundException::class.java) { ArrayClass("com.example.Missing") }
     }
 
-    /** Calls the typed functions with a type parameter of the class, which cannot be reified. */
+    /**
+     * Calls the typed functions with a type parameter of the class, which cannot be reified.
+     */
     private class TypedAccessor<T> {
 
         fun invoke(method: MethodResolver<*>) = method.invoke<T>()
@@ -124,7 +126,9 @@ class ResolverInstrumentedTest {
         fun getQuietly(field: FieldResolver<*>) = field.getQuietly<T>()
     }
 
-    /** Calls the typed functions of [ConstructorResolver] with a type parameter of the class, which cannot be reified. */
+    /**
+     * Calls the typed functions of [ConstructorResolver] with a type parameter of the class, which cannot be reified.
+     */
     private class TypedCreator<T> {
 
         fun createAsType(constructor: ConstructorResolver<*>) = constructor.createAsType<T>()

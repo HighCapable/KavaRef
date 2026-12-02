@@ -19,7 +19,6 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
@@ -34,6 +33,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.lang.reflect.Member
 
 /**
  * Resolvers bind instances, support typed access and handle accessibility and array class boundaries.
@@ -52,9 +52,20 @@ class ResolverTest {
     @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
+        assertTrue(method.self.makeAccessible { error("Unexpected access failure: $it") })
+        assertTrue(method.self.makeAccessible())
         repeat(3) { assertEquals("private", method.invoke()) }
-        assertTrue(method.self.makeAccessible())
-        assertTrue(method.self.makeAccessible())
+    }
+
+    @Test
+    fun unsupportedMemberReportsFailureWithoutCause() {
+        val member = object : Member by ResolverFixtures::class.java.getDeclaredMethod("privateValue") {}
+        val failures = mutableListOf<Throwable?>()
+
+        val accessible = member.makeAccessible { failures += it }
+
+        assertEquals(false, accessible)
+        assertEquals(listOf<Throwable?>(null), failures)
     }
 
     @Test
