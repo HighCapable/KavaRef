@@ -24,7 +24,6 @@
 
 package com.highcapable.kavaref.extension
 
-import androidx.annotation.Keep
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 
@@ -37,7 +36,6 @@ import java.lang.reflect.Type
  * Nullable types are supported, but Kotlin nullability is not retained in [Type].
  * @see typeRef
  */
-@Keep
 abstract class TypeRef<T> {
 
     /**

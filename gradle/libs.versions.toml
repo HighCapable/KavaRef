@@ -3,7 +3,6 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 dokka = "2.3.0"
 maven-publish = "0.37.0"
-androidx-annotation = "1.11.0"
 # The project current support min sdk version is 21,
 # suppress the warning about using newer versions of dependencies that may require higher min sdk version.
 # noinspection GradleDependency
@@ -47,7 +46,6 @@ hikage-runtime-attribute = { group = "com.highcapable.hikage", name = "hikage-ru
 hikage-extension = { group = "com.highcapable.hikage", name = "hikage-extension" }
 hikage-widget-androidx = { group = "com.highcapable.hikage", name = "hikage-widget-androidx" }
 hikage-widget-material = { group = "com.highcapable.hikage", name = "hikage-widget-material" }
-androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidx-annotation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidx-core-ktx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "androidx-appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
