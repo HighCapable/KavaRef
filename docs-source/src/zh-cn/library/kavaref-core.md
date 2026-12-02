@@ -739,6 +739,28 @@ Test::class.resolve()
 
 :::
 
+### 使用已有成员
+
+如果你已经通过 Java 反射或其他方式取得了 `Method`、`Field` 或 `Constructor`，可以使用 `createResolver()` 创建对应的 `MemberResolver`。
+
+> 示例如下
+
+```kotlin
+// 假设这就是这个 Class 的实例
+val test: Test
+// 使用已有的 Field 读写字段
+val field = Test::class.java.getDeclaredField("isTaskRunning")
+val fieldResolver = field.createResolver().of(test)
+fieldResolver.set(true)
+val isTaskRunning = fieldResolver.get<Boolean>()
+// 使用已有的 Method 调用方法
+val method = Test::class.java.getDeclaredMethod("doTask", String::class.java)
+method.createResolver().of(test).invoke("task_name")
+// 使用已有的 Constructor 创建实例
+val constructor = Test::class.java.getDeclaredConstructor()
+val instance = constructor.createResolver().create()
+```
+
 ### 自定义解析器
 
 KavaRef 使用默认的 `Member` 解析器进行过滤操作，如果你想实现自己的解析器，你可以自定义全局和每一个反射过程使用的解析器。

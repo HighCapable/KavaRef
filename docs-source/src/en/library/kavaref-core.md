@@ -776,6 +776,28 @@ At this time, you also need to use `copy()` to copy and create a new `InstanceAw
 
 :::
 
+### Using Existing Members
+
+If you already have a `Method`, `Field` or `Constructor` from Java reflection or another source, you can use `createResolver()` to create the corresponding `MemberResolver`.
+
+> The following example
+
+```kotlin
+// Suppose this is an instance of this Class.
+val test: Test
+// Read and write a field using an existing Field.
+val field = Test::class.java.getDeclaredField("isTaskRunning")
+val fieldResolver = field.createResolver().of(test)
+fieldResolver.set(true)
+val isTaskRunning = fieldResolver.get<Boolean>()
+// Invoke a method using an existing Method.
+val method = Test::class.java.getDeclaredMethod("doTask", String::class.java)
+method.createResolver().of(test).invoke("task_name")
+// Create an instance using an existing Constructor.
+val constructor = Test::class.java.getDeclaredConstructor()
+val instance = constructor.createResolver().create()
+```
+
 ### Custom Resolver
 
 KavaRef uses the default `Member` resolver for filtering.
