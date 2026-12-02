@@ -48,9 +48,9 @@ abstract class MemberResolver<M : Member, T : Any, H : MemberResolver.Handler<M>
          * @throws IllegalArgumentException if failed to make the [member] accessible.
          */
         open fun requireAccessible(member: M) {
-            require(member.makeAccessible()) {
-                "Failed to make the member \"$member\" accessible. " +
-                    "Please check if the member is accessible or if the security manager allows it."
+            member.makeAccessible { cause ->
+                throw IllegalArgumentException("Failed to make the member \"$member\" accessible. " +
+                    "Please check if the member is accessible or if the security manager allows it.", cause)
             }
         }
     }
@@ -75,9 +75,9 @@ abstract class MemberResolver<M : Member, T : Any, H : MemberResolver.Handler<M>
     @JvmSynthetic
     @JvmName("requireAccessible")
     internal fun _requireAccessible() {
-        require(self.makeAccessible()) {
-            "Failed to make the member \"$self\" accessible. " +
-                "Please check if the member is accessible or if the security manager allows it."
+        self.makeAccessible { cause ->
+            throw IllegalArgumentException("Failed to make the member \"$self\" accessible. " +
+                "Please check if the member is accessible or if the security manager allows it.", cause)
         }
     }
 

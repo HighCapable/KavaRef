@@ -105,9 +105,9 @@ private object InstanceCreator {
         val constructor = cachedOrSelect(declaringClass, args, isPublic) ?: throw NoSuchMethodException(
             "Could not find a suitable constructor for $declaringClass with arguments: ${args.describe()}"
         )
-        require(constructor.makeAccessible()) {
-            "Failed to make the constructor \"$constructor\" accessible. " +
-                "Please check if the constructor is accessible or if the security manager allows it."
+        constructor.makeAccessible { cause ->
+            throw IllegalArgumentException("Failed to make the constructor \"$constructor\" accessible. " +
+                "Please check if the constructor is accessible or if the security manager allows it.", cause)
         }
 
         return constructor.newInstance(*args) as T

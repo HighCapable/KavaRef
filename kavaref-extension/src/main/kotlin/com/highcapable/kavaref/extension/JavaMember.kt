@@ -43,25 +43,34 @@ private var isTrySetAccessibleSupported = true
  *
  * If it is already accessible, it returns directly without checking again.
  * @receiver the [Member] to be made accessible.
+ * @param onFailure called once on failure, with the exception from the final attempt or null if none was thrown.
  * @return [Boolean]
  */
-fun Member.makeAccessible() = (this as? AccessibleObject?)?.let {
+@JvmOverloads
+fun Member.makeAccessible(onFailure: ((Throwable?) -> Unit)? = null): Boolean {
+    fun failed(cause: Throwable?): Boolean {
+        onFailure?.invoke(cause)
+        return false
+    }
+
+    val member = this as? AccessibleObject ?: return failed(null)
     // Avoid calling trySetAccessible every time, it checks the caller on each call.
     @Suppress("DEPRECATION")
-    if (it.isAccessible) return@let true
+    if (member.isAccessible) return true
 
-    @Suppress("DEPRECATION")
-    fun doAccessible() = runCatching { it.isAccessible = true }.isSuccess
+    fun doAccessible() = runCatching {
+        @Suppress("DEPRECATION")
+        member.isAccessible = true
+    }.onFailure { onFailure?.invoke(it) }.isSuccess
 
-    if (!isTrySetAccessibleSupported) return@let doAccessible()
+    if (!isTrySetAccessibleSupported) return doAccessible()
 
-    runCatching {
-        it.trySetAccessible()
-    }.getOrElse { _ ->
+    val accessible = runCatching { member.trySetAccessible() }.getOrElse {
         isTrySetAccessibleSupported = false
-        doAccessible()
+        return doAccessible()
     }
-} == true
+    return accessible || failed(null)
+}
 
 // region Member extension properties for checking modifiers
 
