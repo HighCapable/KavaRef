@@ -102,7 +102,7 @@ private object InstanceCreator {
         if (args.isNotEmpty() && args.all { it == null })
             error("Not allowed to create an instance with all null arguments for $declaringClass")
 
-        val constructor = cachedOrSelect(declaringClass, args, isPublic) ?: throw NoSuchMethodError(
+        val constructor = cachedOrSelect(declaringClass, args, isPublic) ?: throw NoSuchMethodException(
             "Could not find a suitable constructor for $declaringClass with arguments: ${args.describe()}"
         )
         require(constructor.makeAccessible()) {
@@ -522,7 +522,7 @@ fun <T : Any> String.toClassOrNull(loader: ClassLoader? = null, initialize: Bool
  * @param args the arguments to be passed to the constructor.
  * @param isPublic whether to only consider public constructors, default is true.
  * @return [T]
- * @throws NoSuchMethodError if no suitable constructor is found.
+ * @throws NoSuchMethodException if no suitable constructor is found.
  * @throws IllegalArgumentException if more than one constructor is the most specific.
  * @throws IllegalStateException if all arguments are null.
  */
@@ -566,7 +566,7 @@ fun <T : Any> KClass<T>.createInstanceOrNull(vararg args: Any?, isPublic: Boolea
  * @see Class.createInstanceOrNull
  * @see Class.createInstanceAsTypeOrNull
  * @return [T]
- * @throws NoSuchMethodError if no suitable constructor is found.
+ * @throws NoSuchMethodException if no suitable constructor is found.
  * @throws IllegalStateException if all arguments are null.
  */
 @JvmOverloads
