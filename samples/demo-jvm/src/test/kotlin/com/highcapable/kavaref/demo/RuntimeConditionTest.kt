@@ -19,11 +19,11 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
-
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef
 import com.highcapable.kavaref.KavaRef.Companion.resolve
+import com.highcapable.kavaref.condition.MethodCondition
 import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.runtime.KavaRefRuntime
 import org.junit.Assert.assertEquals
@@ -57,30 +57,43 @@ class RuntimeConditionTest {
             }
         }
         val message = exception.message.orEmpty()
-        assertTrue(message, message.contains("| [!] (Runtime Condition)"))
-        assertTrue(message, message.contains("[!] Exceptions thrown by runtime conditions:"))
-        // Count the reported members under each "[conditionName]" header, the order of members is not guaranteed.
-        val sections = message.substringAfter("Exceptions thrown by runtime conditions:").substringBefore("If you want to ignore")
-            .lines().fold(mutableListOf<Pair<String, Int>>()) { sections, line ->
-                when {
-                    line.startsWith("[") -> sections += line to 0
-                    line.startsWith("- ") -> sections[sections.lastIndex] = sections.last().let { it.first to it.second + 1 }
-                }
-                sections
-            }
-        assertEquals(message, listOf("[modifiersCondition]" to 1, "[returnTypeCondition]" to 2), sections)
-        assertTrue(message, message.contains("java.lang.NullPointerException") && message.contains("\tat "))
+        val fixture = RuntimeConditionFixtures::class.java
+        val heading = "\n\n[!] Exceptions thrown by runtime conditions:\n"
+        assertTrue(message, message.contains(heading))
+        val failures = message.substringAfter(heading).substringBefore("\nIf you want to ignore")
+        val groups = failures.split("\n  [returnTypeCondition]\n")
+        assertEquals(message, 2, groups.size)
+
+        val staticMethod = fixture.getDeclaredMethod("staticValue")
+        assertTrue(message, groups.first().startsWith("  [modifiersCondition]\n    - $staticMethod\n      java.lang.IllegalStateException: static\n      \tat "))
+        assertEquals(1, groups.first().lines().count { it.startsWith("    - ") })
+        val returnFailures = groups.last().lines()
+        assertEquals(2, returnFailures.count { it.startsWith("    - ") })
+        for (name in listOf("instanceValue", "privateValue")) {
+            val member = "    - ${fixture.getDeclaredMethod(name)}"
+            val index = returnFailures.indexOf(member)
+            assertTrue(message, index >= 0)
+            assertTrue(message, returnFailures[index + 1].startsWith("      java.lang.NullPointerException"))
+            assertTrue(message, returnFailures[index + 2].startsWith("      \tat "))
+        }
     }
 
     @Test
     fun conditionExceptionsAreLoggedWhenOptional() {
-        val logs = captureLogs { resolver.optional().method { returnType { it.componentType.name == "x" } } }
-        val warn = logs.single()
-        assertTrue(warn.first, warn.first.contains("| [!] (Runtime Condition)"))
-        assertTrue(warn.first, warn.first.contains("[!] Exceptions thrown by runtime conditions:\n[returnTypeCondition]"))
-        assertTrue(warn.first, warn.first.contains("java.lang.NullPointerException") && warn.first.contains("\tat "))
-        assertNull(warn.second)
-        assertTrue(captureLogs { resolver.optional(silent = true).method { returnType { it.componentType.name == "x" } } }.isEmpty())
+        val cause = IllegalArgumentException("cause")
+        val failure = IllegalStateException("failed", cause)
+        val condition: MethodCondition<RuntimeConditionFixtures>.() -> Unit = {
+            name = "instanceValue"
+            returnType { throw failure }
+        }
+        val exception = assertThrows(NoSuchMethodException::class.java) { resolver.method(condition) }
+        val (warning, throwable) = captureLogs { resolver.optional().method(condition) }.single()
+
+        assertEquals(exception.message.orEmpty().substringBefore("\nIf you want to ignore"), warning)
+        assertTrue(warning, warning.contains("\n  returnTypeCondition: [!] (Runtime Condition)\n\nSuggestion: "))
+        assertTrue(warning, warning.contains("\n      Caused by: java.lang.IllegalArgumentException: cause\n"))
+        assertNull(throwable)
+        assertTrue(captureLogs { resolver.optional(silent = true).method(condition) }.isEmpty())
     }
 
     @Test
@@ -94,10 +107,10 @@ class RuntimeConditionTest {
             }
         }
         val message = exception.message.orEmpty()
-        val rows = message.lines().filter { it.startsWith("| ") }.associate { line -> line.split("|").let { it[1].trim() to it[2].trim() } }
-        assertEquals(message, "(Runtime Condition)", rows["modifiersCondition"])
-        assertEquals(message, "[!] (Runtime Condition)", rows["returnTypeCondition"])
-        assertEquals(message, "[-] (Runtime Condition)", rows["genericReturnTypeCondition"])
+        val rows = message.lines()
+        assertTrue(message, "  modifiersCondition: (Runtime Condition)" in rows)
+        assertTrue(message, "  returnTypeCondition: [!] (Runtime Condition)" in rows)
+        assertTrue(message, "  genericReturnTypeCondition: [-] (Runtime Condition)" in rows)
     }
 
     /** Capture the warning logs of KavaRef during [block], then restore the previous logger. */

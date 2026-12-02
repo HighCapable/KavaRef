@@ -41,7 +41,20 @@ class ArrayDiagnosticTest {
         val exception = assertThrows(NoSuchMethodException::class.java) {
             AnnotationConditionFixtures.Defaults::class.resolve().method { name = "missing"; defaultValue(value) }
         }
-        return exception.message.orEmpty().lines().single { it.startsWith("| defaultValue ") }.split('|')[2].trim()
+        return exception.message.orEmpty()
+    }
+
+    private fun defaultValueRow(value: Any) = diagnostic(value).lines().single { it.startsWith("  defaultValue: ") }
+
+    @Test
+    fun multilineValuesStayIndentedWithoutPaddingOtherLines() {
+        val longLine = "x".repeat(256)
+        val message = diagnostic("$longLine\r\nsecond\n\nlast")
+
+        val expected = "No method found matching the condition for the current class.\n" +
+            "${AnnotationConditionFixtures.Defaults::class.java}\n  name: missing\n" +
+            "  defaultValue: $longLine\n    second\n    \n    last\n\nSuggestion: "
+        assertTrue(message, message.startsWith(expected))
     }
 
     @Test
@@ -57,7 +70,7 @@ class ArrayDiagnosticTest {
             charArrayOf('a', 'b') to "[a, b]"
         )
 
-        values.forEach { (value, expected) -> assertEquals(expected, diagnostic(value)) }
+        values.forEach { (value, expected) -> assertEquals("  defaultValue: $expected", defaultValueRow(value)) }
     }
 
     @Test
@@ -67,7 +80,7 @@ class ArrayDiagnosticTest {
             longArrayOf(), floatArrayOf(), doubleArrayOf(), charArrayOf()
         )
 
-        arrays.forEach { value -> assertEquals("[]", diagnostic(value)) }
+        arrays.forEach { value -> assertEquals("  defaultValue: []", defaultValueRow(value)) }
     }
 
     @Test
@@ -79,8 +92,8 @@ class ArrayDiagnosticTest {
         )
 
         assertEquals(
-            "[name, null, [1, 2], [nested, null], [[3, 4], VagueType, VagueType, VagueType], class java.lang.String]",
-            diagnostic(values)
+            "  defaultValue: [name, null, [1, 2], [nested, null], [[3, 4], VagueType, VagueType, VagueType], class java.lang.String]",
+            defaultValueRow(values)
         )
     }
 
@@ -108,8 +121,7 @@ class ArrayDiagnosticTest {
             assertTrue(logs, logs.contains("[HIT] defaultValue: [1] [RESOLVED]"))
             assertTrue(logs, logs.contains("[HIT] defaultValue: [a, b] [RESOLVED]"))
             assertTrue(logs, logs.contains("[MISS] defaultValue: [9, 8] [RESOLVED]"))
-            val row = logs.lines().single { it.startsWith("| defaultValue ") }.split('|')[2].trim()
-            assertEquals("[9, 8]", row)
+            assertEquals(listOf("  defaultValue: [9, 8]"), logs.lines().filter { it.startsWith("  defaultValue: ") })
         } finally {
             KavaRef.logLevel = previousLevel
             System.setErr(previousOutput)
