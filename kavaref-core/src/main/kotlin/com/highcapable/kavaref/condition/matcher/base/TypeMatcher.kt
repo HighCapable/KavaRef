@@ -26,7 +26,7 @@ import java.lang.reflect.Type
 /**
  * Base interface for type matchers.
  */
-interface TypeMatcher {
+fun interface TypeMatcher {
 
     /**
      * Checks if the type matches the given [type].
