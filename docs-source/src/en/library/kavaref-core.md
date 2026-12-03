@@ -352,6 +352,19 @@ Test::class.resolve()
     }.of(test).invoke("task_name")
 ```
 
+In addition to the basic conditions mentioned above, you can also write lambda filtering conditions for complex information such as annotations, exceptions, and generics:
+
+- `annotations`: Through the lambda overload, you can directly perform custom matching on the annotation instances declared on the member (method, constructor, or field). The parameter passed in is `List<Annotation>` (keeping the original declaration structure, repeatable annotations are passed in as containers). Since `annotations(Task::class)` requires that the annotations declared on the member exactly match the specified list, if you only need to match whether it contains `@Task(name = "sync")`, you can use the lambda overload:
+- Match members containing the target annotation: `annotations { it.any { a -> a is Task && a.name == "sync" } }`
+- Exclude members containing the target annotation: `annotations { it.none { a -> a is Task && a.name == "sync" } }`
+
+Methods and constructors also support the following lambda condition overloads:
+
+- `exceptionTypes`: Receives the list of declared exceptions (`List<Class<*>>`). For example, `exceptionTypes { it.isEmpty() }` matches members with no declared exceptions.
+- `parameterAnnotations`: Receives a two-dimensional list of annotations arranged in parameter order (`List<List<Annotation>>`), with each parameter position occupying one item (empty list if no annotations). For example, `parameterAnnotations { it.getOrNull(1)?.isNotEmpty() == true }` matches members whose second parameter has annotations.
+- `genericParameters` / `genericExceptionTypes`: Receives `List<Type>`, corresponding to generic parameter types and generic exception types respectively.
+- `typeParameters`: Receives the type variables declared by the member itself (`List<TypeVariable<*>>`). For example, `typeParameters { it.any { v -> v.name == "T" } }` matches members that declare the type parameter `T`.
+
 ::: tip
 
 All conditions are filtered in a fixed order inside KavaRef instead of the order you write them,
@@ -509,8 +522,6 @@ Test::class.resolve()
         parameters("java.lang.String")
     }.of(test).invoke("task_name")
 ```
-
-To filter an empty result, such as methods that declare no exceptions, use the functions starting with `empty` like `emptyExceptionTypes()`, `exceptionTypes()` without arguments adds no condition.
 
 ### Exception Handling
 

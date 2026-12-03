@@ -336,6 +336,19 @@ Test::class.resolve()
     }.of(test).invoke("task_name")
 ```
 
+除了上述基础条件外，你还可以对注解、异常和泛型等复杂信息编写 lambda 过滤条件：
+
+- `annotations`：通过 lambda 重载直接对成员 (方法、构造方法或字段) 上声明的注解实例进行自定义匹配，传入的参数为 `List<Annotation>` (保持原始声明结构，可重复注解以容器形式传入)。由于 `annotations(Task::class)` 要求成员上声明的注解与指定列表完全一致，若只需匹配是否包含 `@Task(name = "sync")`，可改用 lambda 重载：
+- 匹配包含目标注解的成员：`annotations { it.any { a -> a is Task && a.name == "sync" } }`
+- 排除包含目标注解的成员：`annotations { it.none { a -> a is Task && a.name == "sync" } }`
+
+方法和构造方法还支持以下 lambda 条件重载：
+
+- `exceptionTypes`：接收声明的异常列表 (`List<Class<*>>`)。例如 `exceptionTypes { it.isEmpty() }` 匹配无异常声明的成员。
+- `parameterAnnotations`：接收按参数顺序排列的二维注解列表 (`List<List<Annotation>>`)，每个参数位置均占有一项 (无注解时为空列表)。例如 `parameterAnnotations { it.getOrNull(1)?.isNotEmpty() == true }` 匹配第二个参数带有注解的成员。
+- `genericParameters` / `genericExceptionTypes`：接收 `List<Type>`，分别对应泛型参数类型与泛型异常类型。
+- `typeParameters`：接收成员自身声明的类型变量 (`List<TypeVariable<*>>`)。例如 `typeParameters { it.any { v -> v.name == "T" } }` 匹配声明了类型参数 `T` 的成员。
+
 ::: tip
 
 所有条件都会按照 KavaRef 内部固定的顺序进行过滤，而不是按照你编写的顺序，一个成员一旦被某个条件排除，后续的条件将不再对它执行。
@@ -482,8 +495,6 @@ Test::class.resolve()
         parameters("java.lang.String")
     }.of(test).invoke("task_name")
 ```
-
-如果要过滤结果为空的情况，例如不声明任何异常的方法，请使用 `emptyExceptionTypes()` 这类以 `empty` 开头的方法，不传入参数的 `exceptionTypes()` 不会添加任何条件。
 
 ### 异常处理
 
