@@ -21,13 +21,19 @@
  */
 package com.highcapable.kavaref.condition.type
 
+import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.extension.classOf
+import java.lang.reflect.Type
 import kotlin.reflect.KClass
 
 /**
  * You can fill this type in the reflection lookup condition as a placeholder.
  *
  * It is a vague type that you can use when the signature of the JVM type is too long, and you do not want to declare the type.
+ *
+ * In type lists and generic matchers, one placeholder matches one type without changing the list size.
+ * In annotation sets, it allows any additional annotations, including none, while requiring the specified annotation types.
+ * Grouped annotation conditions still match by count and position.
  *
  * Usage:
  *
@@ -41,10 +47,18 @@ import kotlin.reflect.KClass
  *    parameters(String::class, VagueType, Int::class)
  * }
  * ```
+ *
+ * ```kotlin
+ * method {
+ *    genericParameters(List::class.parameterizedBy(VagueType))
+ * }
+ * ```
  */
-object VagueType {
+object VagueType : TypeMatcher {
 
     private const val TAG = "VagueType"
+
+    override fun matches(type: Type) = true
 
     /**
      * Formats the placeholder to a string.

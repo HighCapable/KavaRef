@@ -286,11 +286,11 @@ object MemberProcessor {
         .filter(configuration, MemberCondition.IS_SYNTHETIC_NOT, condition.isSyntheticNot) { key, value -> value.isSynthetic != key }
         .filter(configuration, MemberCondition.ANNOTATIONS, condition.annotations) { key, value ->
             val annotations = value.annotations.map { it.annotationClass.java }
-            compareAnnotationTypes(context, key, annotations, noVague = "Member: annotations")
+            compareAnnotationTypes(context, key, annotations)
         }
         .filter(configuration, MemberCondition.ANNOTATIONS_NOT, condition.annotationsNot) { key, value ->
             val annotations = value.annotations.map { it.annotationClass.java }
-            compareAnnotationTypesNot(context, key, annotations, noVague = "Member: annotationsNot")
+            compareAnnotationTypesNot(context, key, annotations)
         }
         .filterCondition(context, configuration, MemberCondition.ANNOTATIONS_CONDITION, condition.annotationsCondition) { key, value ->
             key(value.annotations.toList())
@@ -365,46 +365,46 @@ object MemberProcessor {
         .filter(configuration, ExecutableCondition.IS_VAR_ARGS_NOT, condition.isVarArgsNot) { key, value -> value.isVarArgs != key }
         .filter(configuration, ExecutableCondition.PARAMETER_ANNOTATIONS, condition.parameterAnnotations) { key, value ->
             val annotations = value.parameterAnnotations.map { it.map { e -> e.annotationClass.java } }
-            compareAnnotationTypes(context, key, annotations, noVague = "Executable: parameterAnnotations")
+            compareAnnotationTypes(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.PARAMETER_ANNOTATIONS_NOT, condition.parameterAnnotationsNot) { key, value ->
             val annotations = value.parameterAnnotations.map { it.map { e -> e.annotationClass.java } }
-            compareAnnotationTypesNot(context, key, annotations, noVague = "Executable: parameterAnnotationsNot")
+            compareAnnotationTypesNot(context, key, annotations)
         }
         .filterCondition(context, configuration, ExecutableCondition.PARAMETER_ANNOTATIONS_CONDITION, condition.parameterAnnotationsCondition) { key, value ->
             key(value.parameterAnnotations.map { it.toList() })
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_RETURN_TYPE, condition.annotatedReturnType) { key, value ->
             val annotations = value.annotatedReturnType.annotations.map { it.annotationClass.java }
-            compareAnnotationTypes(context, key, annotations, noVague = "Executable: annotatedReturnType")
+            compareAnnotationTypes(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_RETURN_TYPE_NOT, condition.annotatedReturnTypeNot) { key, value ->
             val annotations = value.annotatedReturnType.annotations.map { it.annotationClass.java }
-            compareAnnotationTypesNot(context, key, annotations, noVague = "Executable: annotatedReturnTypeNot")
+            compareAnnotationTypesNot(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_RECEIVER_TYPE, condition.annotatedReceiverType) { key, value ->
             val annotations = value.annotatedReceiverType?.annotations.orEmpty().map { it.annotationClass.java }
-            compareAnnotationTypes(context, key, annotations, noVague = "Executable: annotatedReceiverType")
+            compareAnnotationTypes(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_RECEIVER_TYPE_NOT, condition.annotatedReceiverTypeNot) { key, value ->
             val annotations = value.annotatedReceiverType?.annotations.orEmpty().map { it.annotationClass.java }
-            compareAnnotationTypesNot(context, key, annotations, noVague = "Executable: annotatedReceiverTypeNot")
+            compareAnnotationTypesNot(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_PARAMETER_TYPES, condition.annotatedParameterTypes) { key, value ->
             val annotations = value.annotatedParameterTypes.map { it.annotations.map { e -> e.annotationClass.java } }
-            compareAnnotationTypes(context, key, annotations, noVague = "Executable: annotatedParameterTypes")
+            compareAnnotationTypes(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_PARAMETER_TYPES_NOT, condition.annotatedParameterTypesNot) { key, value ->
             val annotations = value.annotatedParameterTypes.map { it.annotations.map { e -> e.annotationClass.java } }
-            compareAnnotationTypesNot(context, key, annotations, noVague = "Executable: annotatedParameterTypesNot")
+            compareAnnotationTypesNot(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_EXCEPTION_TYPES, condition.annotatedExceptionTypes) { key, value ->
             val annotations = value.annotatedExceptionTypes.map { it.annotations.map { e -> e.annotationClass.java } }
-            compareAnnotationTypes(context, key, annotations, noVague = "Executable: annotatedExceptionTypes")
+            compareAnnotationTypes(context, key, annotations)
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_EXCEPTION_TYPES_NOT, condition.annotatedExceptionTypesNot) { key, value ->
             val annotations = value.annotatedExceptionTypes.map { it.annotations.map { e -> e.annotationClass.java } }
-            compareAnnotationTypesNot(context, key, annotations, noVague = "Executable: annotatedExceptionTypesNot")
+            compareAnnotationTypesNot(context, key, annotations)
         }
 
     private inline fun <reified M : Member, reified R : MemberResolver<M, T, *>, T : Any> Sequence<M>.resolve(
@@ -521,8 +521,8 @@ object MemberProcessor {
 
     /** Validate fixed types before member enumeration so filtering cannot hide invalid conditions. */
     private fun validateTypes(context: ResolveContext, condition: MemberCondition<*, *, *>) {
-        condition.annotations.forEach { it.toTypeClass(context, noVague = "Member: annotations") }
-        condition.annotationsNot.forEach { it.toTypeClass(context, noVague = "Member: annotationsNot") }
+        condition.annotations.forEach { it.toTypeClass(context) }
+        condition.annotationsNot.forEach { it.toTypeClass(context) }
 
         if (condition is ExecutableCondition) {
             condition.parameters.forEach { it.toTypeClass(context) }
@@ -530,26 +530,26 @@ object MemberProcessor {
             condition.exceptionTypes.forEach { it.toTypeClass(context) }
             condition.exceptionTypesNot.forEach { it.toTypeClass(context) }
             condition.parameterAnnotations.forEach { types ->
-                types.forEach { it.toTypeClass(context, noVague = "Executable: parameterAnnotations") }
+                types.forEach { it.toTypeClass(context) }
             }
             condition.parameterAnnotationsNot.forEach { types ->
-                types.forEach { it.toTypeClass(context, noVague = "Executable: parameterAnnotationsNot") }
+                types.forEach { it.toTypeClass(context) }
             }
-            condition.annotatedReturnType.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReturnType") }
-            condition.annotatedReturnTypeNot.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReturnTypeNot") }
-            condition.annotatedReceiverType.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReceiverType") }
-            condition.annotatedReceiverTypeNot.forEach { it.toTypeClass(context, noVague = "Executable: annotatedReceiverTypeNot") }
+            condition.annotatedReturnType.forEach { it.toTypeClass(context) }
+            condition.annotatedReturnTypeNot.forEach { it.toTypeClass(context) }
+            condition.annotatedReceiverType.forEach { it.toTypeClass(context) }
+            condition.annotatedReceiverTypeNot.forEach { it.toTypeClass(context) }
             condition.annotatedParameterTypes.forEach { types ->
-                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedParameterTypes") }
+                types.forEach { it.toTypeClass(context) }
             }
             condition.annotatedParameterTypesNot.forEach { types ->
-                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedParameterTypesNot") }
+                types.forEach { it.toTypeClass(context) }
             }
             condition.annotatedExceptionTypes.forEach { types ->
-                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedExceptionTypes") }
+                types.forEach { it.toTypeClass(context) }
             }
             condition.annotatedExceptionTypesNot.forEach { types ->
-                types.forEach { it.toTypeClass(context, noVague = "Executable: annotatedExceptionTypesNot") }
+                types.forEach { it.toTypeClass(context) }
             }
         }
 
@@ -588,39 +588,35 @@ object MemberProcessor {
     private fun compareAnnotationTypes(
         context: ResolveContext,
         conditionKey: Collection<Any>,
-        annotations: List<Class<*>>,
-        noVague: String
+        annotations: List<Class<*>>
     ): Boolean {
         // The order of annotations is not defined, compare them as a set.
-        return conditionKey.size == annotations.size && conditionKey.mapTo(mutableSetOf()) {
-            it.toTypeClass(context, noVague)
-        } == annotations.toSet()
+        val expected = conditionKey.mapTo(mutableSetOf()) { it.toTypeClass(context) }
+        return if (expected.remove(classOf<VagueType>())) annotations.containsAll(expected)
+        else conditionKey.size == annotations.size && expected == annotations.toSet()
     }
 
     private fun compareAnnotationTypesNot(
         context: ResolveContext,
         conditionKey: Collection<Any>,
-        annotations: List<Class<*>>,
-        noVague: String
-    ) = !conditionKey.hasUnresolvedType(context) && !compareAnnotationTypes(context, conditionKey, annotations, noVague)
+        annotations: List<Class<*>>
+    ) = !conditionKey.hasUnresolvedType(context) && !compareAnnotationTypes(context, conditionKey, annotations)
 
     @JvmName("compareAnnotationTypesMultiple")
     private fun compareAnnotationTypes(
         context: ResolveContext,
         conditionKey: Collection<Collection<Any>>,
-        annotations: List<List<Class<*>>>,
-        noVague: String
+        annotations: List<List<Class<*>>>
     ) = conditionKey.size == annotations.size && conditionKey.zip(annotations).all { (key, value) ->
-        compareAnnotationTypes(context, key, value, noVague)
+        compareAnnotationTypes(context, key, value)
     }
 
     @JvmName("compareAnnotationTypesNotMultiple")
     private fun compareAnnotationTypesNot(
         context: ResolveContext,
         conditionKey: Collection<Collection<Any>>,
-        annotations: List<List<Class<*>>>,
-        noVague: String
-    ) = conditionKey.none { it.hasUnresolvedType(context) } && !compareAnnotationTypes(context, conditionKey, annotations, noVague)
+        annotations: List<List<Class<*>>>
+    ) = conditionKey.none { it.hasUnresolvedType(context) } && !compareAnnotationTypes(context, conditionKey, annotations)
 
     private fun compareMatcherTypes(
         conditionKey: Collection<TypeMatcher>,
