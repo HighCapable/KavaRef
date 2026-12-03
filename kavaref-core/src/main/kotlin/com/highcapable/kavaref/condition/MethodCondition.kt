@@ -31,6 +31,7 @@ import com.highcapable.kavaref.resolver.MethodResolver
 import com.highcapable.kavaref.resolver.processor.MemberProcessor
 import java.lang.reflect.Method
 import java.lang.reflect.Type
+import java.lang.reflect.TypeVariable
 
 /**
  * Condition for [Method] of [MethodResolver].
@@ -76,6 +77,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun isSyntheticNot(isSynthetic: Boolean) = apply { super.isSyntheticNot(isSynthetic) }
     override fun annotations(vararg annotations: Any) = apply { super.annotations(*annotations) }
     override fun annotationsNot(vararg annotations: Any) = apply { super.annotationsNot(*annotations) }
+    override fun annotations(condition: (List<Annotation>) -> Boolean) = apply { super.annotations(condition) }
     override fun emptyAnnotations() = apply { super.emptyAnnotations() }
     override fun emptyAnnotationsNot() = apply { super.emptyAnnotationsNot() }
     override fun genericString(genericString: String) = apply { super.genericString(genericString) }
@@ -87,24 +89,29 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun emptyParametersNot() = apply { super.emptyParametersNot() }
     override fun typeParameters(vararg types: TypeMatcher) = apply { super.typeParameters(*types) }
     override fun typeParametersNot(vararg types: TypeMatcher) = apply { super.typeParametersNot(*types) }
+    override fun typeParameters(condition: (List<TypeVariable<*>>) -> Boolean) = apply { super.typeParameters(condition) }
     override fun emptyTypeParameters() = apply { super.emptyTypeParameters() }
     override fun emptyTypeParametersNot() = apply { super.emptyTypeParametersNot() }
     override fun parameterCount(count: Int) = apply { super.parameterCount(count) }
     override fun parameterCount(condition: (Int) -> Boolean) = apply { super.parameterCount(condition) }
     override fun exceptionTypes(vararg types: Any) = apply { super.exceptionTypes(*types) }
     override fun exceptionTypesNot(vararg types: Any) = apply { super.exceptionTypesNot(*types) }
+    override fun exceptionTypes(condition: (List<Class<*>>) -> Boolean) = apply { super.exceptionTypes(condition) }
     override fun emptyExceptionTypes() = apply { super.emptyExceptionTypes() }
     override fun emptyExceptionTypesNot() = apply { super.emptyExceptionTypesNot() }
     override fun genericExceptionTypes(vararg types: TypeMatcher) = apply { super.genericExceptionTypes(*types) }
     override fun genericExceptionTypesNot(vararg types: TypeMatcher) = apply { super.genericExceptionTypesNot(*types) }
+    override fun genericExceptionTypes(condition: (List<Type>) -> Boolean) = apply { super.genericExceptionTypes(condition) }
     override fun emptyGenericExceptionTypes() = apply { super.emptyGenericExceptionTypes() }
     override fun emptyGenericExceptionTypesNot() = apply { super.emptyGenericExceptionTypesNot() }
     override fun genericParameters(vararg types: TypeMatcher) = apply { super.genericParameters(*types) }
     override fun genericParametersNot(vararg types: TypeMatcher) = apply { super.genericParametersNot(*types) }
+    override fun genericParameters(condition: (List<Type>) -> Boolean) = apply { super.genericParameters(condition) }
     override fun isVarArgs(isVarArgs: Boolean) = apply { super.isVarArgs(isVarArgs) }
     override fun isVarArgsNot(isVarArgs: Boolean) = apply { super.isVarArgsNot(isVarArgs) }
     override fun parameterAnnotations(vararg annotations: Set<Any>) = apply { super.parameterAnnotations(*annotations) }
     override fun parameterAnnotationsNot(vararg annotations: Set<Any>) = apply { super.parameterAnnotationsNot(*annotations) }
+    override fun parameterAnnotations(condition: (List<List<Annotation>>) -> Boolean) = apply { super.parameterAnnotations(condition) }
     override fun annotatedReturnType(vararg types: Any) = apply { super.annotatedReturnType(*types) }
     override fun annotatedReturnTypeNot(vararg types: Any) = apply { super.annotatedReturnTypeNot(*types) }
     override fun annotatedReceiverType(vararg types: Any) = apply { super.annotatedReceiverType(*types) }

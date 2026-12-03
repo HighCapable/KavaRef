@@ -163,6 +163,9 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     /** @see AnnotatedElement.getDeclaredAnnotations */
     val annotationsNot = mutableSetOf<Any>()
 
+    /** @see AnnotatedElement.getDeclaredAnnotations */
+    var annotationsCondition: ((List<Annotation>) -> Boolean)? = null
+
     /**
      * @see Executable.toGenericString
      * @see Field.toGenericString
@@ -212,6 +215,11 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     /** @see AnnotatedElement.getDeclaredAnnotations */
     open fun annotationsNot(vararg annotations: Any) = apply {
         this.annotationsNot.addAll(annotations.toList())
+    }
+
+    /** @see AnnotatedElement.getDeclaredAnnotations */
+    open fun annotations(condition: (List<Annotation>) -> Boolean) = apply {
+        this.annotationsCondition = condition
     }
 
     /** @see AnnotatedElement.getDeclaredAnnotations */
@@ -283,6 +291,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         newSelf.isSyntheticNot = isSyntheticNot
         newSelf.annotations.addAll(annotations)
         newSelf.annotationsNot.addAll(annotationsNot)
+        newSelf.annotationsCondition = annotationsCondition
         newSelf.genericString = genericString
         newSelf.superclassMode = superclassMode
         newSelf.superclassFilter = superclassFilter
@@ -316,6 +325,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
             annotationsNot.clear()
             annotationsNot.addAll(it)
         }
+        other.annotationsCondition?.let { annotationsCondition = it }
         other.genericString?.let { genericString = it }
         superclassMode = maxOf(superclassMode, other.superclassMode)
         other.superclassFilter?.let { superclassFilter = it }
@@ -355,6 +365,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         IS_SYNTHETIC_NOT to isSyntheticNot,
         ANNOTATIONS to annotations,
         ANNOTATIONS_NOT to annotationsNot,
+        ANNOTATIONS_CONDITION to annotationsCondition,
         EMPTY_ANNOTATIONS to emptyConditionOf(EMPTY_ANNOTATIONS),
         EMPTY_ANNOTATIONS_NOT to emptyConditionOf(EMPTY_ANNOTATIONS_NOT),
         GENERIC_STRING to genericString,
@@ -379,6 +390,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         const val IS_SYNTHETIC_NOT = "isSyntheticNot"
         const val ANNOTATIONS = "annotations"
         const val ANNOTATIONS_NOT = "annotationsNot"
+        const val ANNOTATIONS_CONDITION = "annotationsCondition"
         const val EMPTY_ANNOTATIONS = "emptyAnnotations"
         const val EMPTY_ANNOTATIONS_NOT = "emptyAnnotationsNot"
         const val GENERIC_STRING = "genericString"

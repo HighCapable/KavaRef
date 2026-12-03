@@ -292,6 +292,9 @@ object MemberProcessor {
             val annotations = value.annotations.map { it.annotationClass.java }
             compareAnnotationTypesNot(context, key, annotations, noVague = "Member: annotationsNot")
         }
+        .filterCondition(context, configuration, MemberCondition.ANNOTATIONS_CONDITION, condition.annotationsCondition) { key, value ->
+            key(value.annotations.toList())
+        }
         .filterEmpty(configuration, condition, MemberCondition.EMPTY_ANNOTATIONS, MemberCondition.EMPTY_ANNOTATIONS_NOT) { it.annotations.size }
         .filter(configuration, MemberCondition.GENERIC_STRING, condition.genericString) { key, value -> value.genericString == key }
 
@@ -319,6 +322,9 @@ object MemberProcessor {
         .filter(configuration, ExecutableCondition.TYPE_PARAMETERS_NOT, condition.typeParametersNot) { key, value ->
             !compareMatcherTypes(key, value.typeParameters.toList())
         }
+        .filterCondition(context, configuration, ExecutableCondition.TYPE_PARAMETERS_CONDITION, condition.typeParametersCondition) { key, value ->
+            key(value.typeParameters.toList())
+        }
         .filterEmpty(configuration, condition, ExecutableCondition.EMPTY_TYPE_PARAMETERS, ExecutableCondition.EMPTY_TYPE_PARAMETERS_NOT) {
             it.typeParameters.size
         }
@@ -327,6 +333,9 @@ object MemberProcessor {
         }
         .filter(configuration, ExecutableCondition.EXCEPTION_TYPES_NOT, condition.exceptionTypesNot) { key, value ->
             compareElementTypesNot(context, key, value.exceptionTypes.toList())
+        }
+        .filterCondition(context, configuration, ExecutableCondition.EXCEPTION_TYPES_CONDITION, condition.exceptionTypesCondition) { key, value ->
+            key(value.exceptionTypes.toList())
         }
         .filterEmpty(configuration, condition, ExecutableCondition.EMPTY_EXCEPTION_TYPES, ExecutableCondition.EMPTY_EXCEPTION_TYPES_NOT) {
             it.exceptionTypes.size
@@ -337,6 +346,9 @@ object MemberProcessor {
         .filter(configuration, ExecutableCondition.GENERIC_EXCEPTION_TYPES_NOT, condition.genericExceptionTypesNot) { key, value ->
             !compareMatcherTypes(key, value.genericExceptionTypes.toList())
         }
+        .filterCondition(context, configuration, ExecutableCondition.GENERIC_EXCEPTION_TYPES_CONDITION, condition.genericExceptionTypesCondition) { key, value ->
+            key(value.genericExceptionTypes.toList())
+        }
         .filterEmpty(configuration, condition, ExecutableCondition.EMPTY_GENERIC_EXCEPTION_TYPES, ExecutableCondition.EMPTY_GENERIC_EXCEPTION_TYPES_NOT) {
             it.genericExceptionTypes.size
         }
@@ -345,6 +357,9 @@ object MemberProcessor {
         }
         .filter(configuration, ExecutableCondition.GENERIC_PARAMETERS_NOT, condition.genericParametersNot) { key, value ->
             !compareMatcherTypes(key, value.genericParameterTypes.toList())
+        }
+        .filterCondition(context, configuration, ExecutableCondition.GENERIC_PARAMETERS_CONDITION, condition.genericParametersCondition) { key, value ->
+            key(value.genericParameterTypes.toList())
         }
         .filter(configuration, ExecutableCondition.IS_VAR_ARGS, condition.isVarArgs) { key, value -> value.isVarArgs == key }
         .filter(configuration, ExecutableCondition.IS_VAR_ARGS_NOT, condition.isVarArgsNot) { key, value -> value.isVarArgs != key }
@@ -355,6 +370,9 @@ object MemberProcessor {
         .filter(configuration, ExecutableCondition.PARAMETER_ANNOTATIONS_NOT, condition.parameterAnnotationsNot) { key, value ->
             val annotations = value.parameterAnnotations.map { it.map { e -> e.annotationClass.java } }
             compareAnnotationTypesNot(context, key, annotations, noVague = "Executable: parameterAnnotationsNot")
+        }
+        .filterCondition(context, configuration, ExecutableCondition.PARAMETER_ANNOTATIONS_CONDITION, condition.parameterAnnotationsCondition) { key, value ->
+            key(value.parameterAnnotations.map { it.toList() })
         }
         .filter(configuration, ExecutableCondition.ANNOTATED_RETURN_TYPE, condition.annotatedReturnType) { key, value ->
             val annotations = value.annotatedReturnType.annotations.map { it.annotationClass.java }
