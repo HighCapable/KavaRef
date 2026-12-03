@@ -116,10 +116,16 @@ public class Test extends BaseTest {
 }
 ```
 
-```java
+```java :no-line-numbers
+import java.util.List;
+
 public class Box<T> {
 
     public void print(T item, String str) {
+        // ...
+    }
+
+    public void printAll(List<String> items) {
         // ...
     }
 }
@@ -284,34 +290,6 @@ myClass.resolve()
 
 :::
 
-### 模糊条件
-
-你会注意到 `Test` 中有一个 `release` 方法，但是它的方法参数很长，而且部分类型可能无法直接得到。
-
-此时，你可以借助 `parameters(...)` 条件使用 `VagueType` 来填充你不想填写的方法参数类型。
-
-> 示例如下
-
-```kotlin
-// 假设这就是这个 Class 的实例
-val test: Test
-// 使用 KavaRef 调用并执行
-Test::class.resolve()
-    .firstMethod {
-        name = "release"
-        // 使用 VagueType 来填充不想填写的类型，同时保证其它类型能够匹配
-        parameters(String::class, VagueType, Boolean::class)
-    } // 得到这个方法
-```
-
-::: warning
-
-`VagueType` 只能在有多个参数的过滤条件时使用，它不可以在只能设置单个参数的过滤条件中使用，例如 `type`。
-
-你可以使用 `VagueType`、`VagueType::class` 或 `VagueType::class.java` 来创建，它们都能被正确识别为模糊过滤条件。
-
-:::
-
 ### 自由条件
 
 在 `MemberCondition` 中，`name`、`type`、`parameterCount` 等条件都可以使用 Kotlin lambda 特性创建自由过滤条件。
@@ -383,6 +361,86 @@ box.asResolver()
         )
     }.invoke("item", "str")
 ```
+
+如果需要过滤 `Box` 中的 `printAll` 方法，可以使用 `parameterizedBy(...)` 匹配它的 `List<String>` 参数。
+
+> 示例如下
+
+```kotlin
+// 假设这就是这个 Class 的实例
+val box: Box<String>
+// 使用 KavaRef 调用并执行
+box.asResolver()
+    .firstMethod {
+        name = "printAll"
+        // 匹配 List<String> 参数
+        genericParameters(List::class.parameterizedBy(String::class.toTypeMatcher()))
+    }.invoke(listOf("item"))
+```
+
+::: tip
+
+`TypeMatcher` 是一个函数式接口，你也可以通过 lambda 创建自定义匹配条件。
+
+`Class.toTypeMatcher()` 只匹配相同的 `Class`，`Type.toTypeMatcher()` 则创建 `ExactTypeMatcher`，按原生 `Type` 的相等性精确匹配，不会擦除泛型实参或归一化通配符。
+
+`typeVar` 可以分别指定名称 `name`、上界 `bounds` 和声明者 `declaration`，指定的条件必须同时满足，未指定时不限制。`bounds` 按数量和位置匹配，没有显式上界的类型变量仍有 `Object` 上界，不等于空边界列表。
+
+`parameterizedBy(...)` 默认不检查外部类型 (owner)，可以通过 `withOwner(matcher)` 添加检查，`withOwner(null)` 则要求没有外部类型。
+
+:::
+
+### 模糊条件
+
+你会注意到 `Test` 中有一个 `release` 方法，但是它的方法参数很长，而且部分类型可能无法直接得到。
+
+此时，你可以借助 `parameters(...)` 条件使用 `VagueType` 来填充你不想填写的方法参数类型。
+
+> 示例如下
+
+```kotlin
+// 假设这就是这个 Class 的实例
+val test: Test
+// 使用 KavaRef 调用并执行
+Test::class.resolve()
+    .firstMethod {
+        name = "release"
+        // 使用 VagueType 来填充不想填写的类型，同时保证其它类型能够匹配
+        parameters(String::class, VagueType, Boolean::class)
+    } // 得到这个方法
+```
+
+`VagueType` 同时也是一个 `TypeMatcher`，你可以直接在泛型条件中使用它，例如 `genericParameters`、`genericExceptionTypes` 或嵌套在 `parameterizedBy(...)` 中，同样是一个占位符匹配一个类型，列表的长度保持不变。
+
+> 示例如下
+
+```kotlin
+// 假设这就是这个 Class 的实例
+val box: Box<String>
+// 使用 KavaRef 调用并执行
+box.asResolver()
+    .firstMethod {
+        name = "printAll"
+        // 使用 VagueType 填充 List<String> 中的任意类型
+        genericParameters(List::class.parameterizedBy(VagueType))
+    }.invoke(listOf("item"))
+```
+
+在 `annotations(...)` 中，`VagueType` 表示 “必须存在指定的注解类型，其它注解可有可无 (包括没有)”，例如 `annotations(Task::class, VagueType)` 会匹配任何声明了 `@Task` 的成员，分组注解条件 (`parameterAnnotations`) 仍然严格按照数量和位置匹配。
+
+::: tip
+
+你可以使用 `VagueType`、`VagueType::class` 或 `VagueType::class.java` 来创建，它们都能被正确识别为模糊过滤条件。
+
+在泛型条件中请直接使用 `VagueType` 对象本身，`VagueType::class` 与 `VagueType::class.java` 是 `Class` 形式，只适用于 `parameters`、`annotations` 等按 `Class` 匹配的条件。
+
+:::
+
+::: warning
+
+非泛型的单值条件 `type`、`returnType` 不支持 `VagueType`。
+
+:::
 
 ### 在超类过滤
 
@@ -495,6 +553,14 @@ Test::class.resolve()
         parameters("java.lang.String")
     }.of(test).invoke("task_name")
 ```
+
+::: tip
+
+当通过字符串解析类名时，KavaRef 会优先使用被反射的 `Class` 自身的 `ClassLoader`，若抛出 `ClassNotFoundException`，再依次尝试 `ClassLoaderProvider.classLoader` 与装载 KavaRef 的 `ClassLoader`，只有在抛出 `ClassNotFoundException` 时才会继续尝试下一个 `ClassLoader`。
+
+这与你手动调用 `String.toClass` 并传入 `ClassLoader` 不同，后者只使用你指定的那一个。
+
+:::
 
 ### 异常处理
 

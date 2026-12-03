@@ -171,11 +171,13 @@ and an exception will be thrown directly because this situation cannot be determ
 If there is no single constructor with the most specific parameter types (for example, a `null` parameter makes multiple constructors indistinguishable),
 an exception will also be thrown directly instead of choosing one of them at random.
 
+If no suitable constructor is found, `NoSuchMethodException` will be thrown.
+
 :::
 
 #### Class Modifier
 
-KavaRef also extends `Modifier`, you can directly use `Class.isPublic` and other methods to judge a `Class` modifier.
+KavaRef also extends `Modifier`. You can directly use methods such as `Class.isPublic` to judge a `Class` modifier.
 
 #### VariousClass
 
@@ -195,6 +197,15 @@ val myClassOrNull = VariousClass("com.example.a", "com.example.b").loadOrNull()
 ```
 
 `VariousClass` uses the same `ClassLoader` as the `toClass` method when loading `Class`.
+
+::: tip
+
+If a candidate fails to load or initialize, it is skipped and the next name is tried.
+When every candidate fails with `ClassNotFoundException`, `ClassNotFoundException` is thrown; when no name is supplied,
+or no candidate loads and at least one fails for another reason, `NoClassDefFoundError` is thrown.
+`loadOrNull` returns `null` when all fail.
+
+:::
 
 #### Lazy Loading Class Object
 
@@ -272,7 +283,9 @@ val method: Method
 val isSuccess = method.makeAccessible()
 ```
 
-Similarly, KavaRef also extends `Modifier`, and you can directly use `Member.isPublic` and other methods to judge a `Member` modifier.
+The `makeAccessible` method can also accept an `onFailure` callback. It is called once when setting fails, with the exception from the last attempt, or `null` if no underlying exception was thrown.
+
+Similarly, KavaRef also extends `Modifier`. You can directly use methods such as `Member.isPublic` to judge a `Member` modifier.
 
 ### Type Extension
 

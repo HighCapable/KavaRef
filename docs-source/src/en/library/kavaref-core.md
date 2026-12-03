@@ -119,10 +119,16 @@ public class Test extends BaseTest {
 }
 ```
 
-```java
+```java :no-line-numbers
+import java.util.List;
+
 public class Box<T> {
 
     public void print(T item, String str) {
+        // ...
+    }
+
+    public void printAll(List<String> items) {
         // ...
     }
 }
@@ -298,36 +304,6 @@ You can also use [Create Class Object](kavaref-extension.md#create-class-object)
 
 :::
 
-### Vague Conditions
-
-You will notice that there is a `release` method in `Test`, but its method parameters are very long and some types may not be directly obtainable.
-
-At this point, you can use the `parameters(...)` condition with `VagueType` to fill in the method parameter types you don't want to specify.
-
-> The following example
-
-```kotlin
-// Suppose this is an example of this Class.
-val test: Test
-// Call and execute with KavaRef.
-Test::class.resolve()
-    .firstMethod {
-        name = "release"
-        // Use VagueType to fill in the types you don't want to fill in,
-        // and ensure that other types can match.
-        parameters(String::class, VagueType, Boolean::class)
-    } // Get this method.
-```
-
-::: warning
-
-`VagueType` can only be used when there are filter conditions with multiple parameters,
-it cannot be used in filter conditions with only a single parameter, such as `type`.
-
-You can create it using `VagueType`, `VagueType::class` or `VagueType::class.java`, all of which are correctly recognized as fuzzy filtering conditions.
-
-:::
-
 ### Freedom Conditions
 
 In `MemberCondition`, `name`, `type`, `parameterCount` and other conditions can all use the Kotlin lambda feature to create free filtering conditions.
@@ -402,6 +378,94 @@ box.asResolver()
         )
     }.invoke("item", "str")
 ```
+
+If you need to filter the `printAll` method in `Box`, you can use `parameterizedBy(...)` to match its `List<String>` parameter.
+
+> The following example
+
+```kotlin
+// Suppose this is an example of this Class.
+val box: Box<String>
+// Call and execute with KavaRef.
+box.asResolver()
+    .firstMethod {
+        name = "printAll"
+        // Match List<String> parameter.
+        genericParameters(List::class.parameterizedBy(String::class.toTypeMatcher()))
+    }.invoke(listOf("item"))
+```
+
+::: tip
+
+`TypeMatcher` is a functional interface, so you can also use a lambda to create a custom match.
+
+`Class.toTypeMatcher()` only matches the same `Class`, and `Type.toTypeMatcher()` creates an `ExactTypeMatcher` that performs an exact match by the native `Type` equality,
+without erasing generic arguments or normalizing wildcards.
+
+`typeVar` can specify the name `name`, upper bounds `bounds` and declarer `declaration` respectively.
+The specified conditions must all be satisfied, and they are unlimited when not specified. `bounds` matches by count and position,
+and a type variable without an explicit upper bound still has the `Object` upper bound, which is not equal to an empty bounds list.
+
+`parameterizedBy(...)` does not check the external type (owner) by default.
+You can add a check with `withOwner(matcher)`, and `withOwner(null)` requires no external type.
+
+:::
+
+### Vague Conditions
+
+You will notice that there is a `release` method in `Test`, but its method parameters are very long and some types may not be directly obtainable.
+
+At this point, you can use the `parameters(...)` condition with `VagueType` to fill in the method parameter types you don't want to specify.
+
+> The following example
+
+```kotlin
+// Suppose this is an example of this Class.
+val test: Test
+// Call and execute with KavaRef.
+Test::class.resolve()
+    .firstMethod {
+        name = "release"
+        // Use VagueType to fill in the types you don't want to specify,
+        // while ensuring that other types can match.
+        parameters(String::class, VagueType, Boolean::class)
+    } // Get this method.
+```
+
+`VagueType` is also a `TypeMatcher`, so you can use it directly in generic conditions such as `genericParameters`, `genericExceptionTypes`,
+or nested in `parameterizedBy(...)`, where one placeholder matches one type and the length of the list remains unchanged.
+
+> The following example
+
+```kotlin
+// Suppose this is an example of this Class.
+val box: Box<String>
+// Call and execute with KavaRef.
+box.asResolver()
+    .firstMethod {
+        name = "printAll"
+        // Use VagueType to fill in any type in List<String>.
+        genericParameters(List::class.parameterizedBy(VagueType))
+    }.invoke(listOf("item"))
+```
+
+In `annotations(...)`, `VagueType` means "the specified annotation types must exist, and other annotations are optional (including none)".
+For example, `annotations(Task::class, VagueType)` matches any member that declares `@Task`,
+and grouped annotation conditions (`parameterAnnotations`) still match strictly by count and position.
+
+::: tip
+
+You can create it using `VagueType`, `VagueType::class` or `VagueType::class.java`, all of which are correctly recognized as vague filtering conditions.
+
+In generic conditions, use the `VagueType` object itself. `VagueType::class` and `VagueType::class.java` are `Class` forms, which only apply to `Class`-based conditions such as `parameters` and `annotations`.
+
+:::
+
+::: warning
+
+Non-generic single-value conditions `type` and `returnType` do not support `VagueType`.
+
+:::
 
 ### Filter in Superclass
 
@@ -522,6 +586,16 @@ Test::class.resolve()
         parameters("java.lang.String")
     }.of(test).invoke("task_name")
 ```
+
+::: tip
+
+When resolving a class name from a string, KavaRef prefers the `ClassLoader` of the reflected `Class` first.
+If a `ClassNotFoundException` is thrown, it then tries `ClassLoaderProvider.classLoader` and the `ClassLoader` that loaded KavaRef in turn.
+It only continues to the next `ClassLoader` when a `ClassNotFoundException` is thrown.
+
+This differs from manually calling `String.toClass` with a `ClassLoader`, which only uses the one you specify.
+
+:::
 
 ### Exception Handling
 

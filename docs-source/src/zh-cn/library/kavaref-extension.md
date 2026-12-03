@@ -155,6 +155,8 @@ val myClass = MyClass::class.createInstance("Hello")
 
 如果无法确定唯一一个参数类型最具体的构造方法 (例如传入的 `null` 使多个构造方法无法区分)，也会直接抛出异常，而不是随意选择其中一个。
 
+如果没有找到任何合适的构造方法，会抛出 `NoSuchMethodException`。
+
 :::
 
 #### Class 修饰符
@@ -178,6 +180,12 @@ val myClassOrNull = VariousClass("com.example.a", "com.example.b").loadOrNull()
 ```
 
 `VariousClass` 装载 `Class` 时使用的 `ClassLoader` 与 `toClass` 方法相同。
+
+::: tip
+
+如果某个候选装载或初始化失败，会跳过它并继续尝试下一个名称。当全部候选都因 `ClassNotFoundException` 失败时会抛出 `ClassNotFoundException`。当没有提供名称，或没有候选装载成功且至少一个候选以其它原因失败时，会抛出 `NoClassDefFoundError`。`loadOrNull` 在全部失败时返回 `null`。
+
+:::
 
 #### 延迟装载 Class 对象
 
@@ -253,6 +261,8 @@ val method: Method
 // 设置方法可访问，返回是否成功
 val isSuccess = method.makeAccessible()
 ```
+
+你还可以在 `makeAccessible` 中传入 `onFailure`，它会在设置失败时执行一次，参数为最后一次尝试抛出的异常，若没有抛出底层异常则为 `null`。
 
 同样地，KavaRef 也对 `Modifier` 进行了扩展，你可以直接使用 `Member.isPublic` 等方法来判断一个 `Member` 的修饰符。
 
