@@ -28,27 +28,50 @@ import java.lang.annotation.RetentionPolicy;
 public class AnnotationConditionFixtures {
 
     @Retention(RetentionPolicy.RUNTIME)
-    public @interface First {}
+    public @interface First {
+    }
 
     @Retention(RetentionPolicy.RUNTIME)
-    public @interface Second {}
+    public @interface Second {
+    }
 
     @Retention(RetentionPolicy.RUNTIME)
     public @interface Defaults {
         String[] names() default {"a", "b"};
+
         int[] numbers() default {1};
+
         int count() default 1;
     }
 
-    @First @Second
-    public void both() {}
+    @Defaults
+    int defaultCount;
+
+    @Defaults(count = 2)
+    int doubleCount;
+
+    AnnotationConditionFixtures() {
+    }
+
+    AnnotationConditionFixtures(@First @Second String first, String middle, @Second String last) {
+    }
 
     @First
-    public void firstOnly() {}
+    @Second
+    public void both() {
+    }
 
-    public void none() {}
+    @First
+    public void firstOnly() {
+    }
 
-    public void annotatedParameters(@First @Second String first, @Second String second) {}
+    public void none() {
+    }
 
-    public static String staticValue() { return "static"; }
+    public void annotatedParameters(@First @Second String first, @Second String second) {
+    }
+
+    public static String staticValue() {
+        return "static";
+    }
 }

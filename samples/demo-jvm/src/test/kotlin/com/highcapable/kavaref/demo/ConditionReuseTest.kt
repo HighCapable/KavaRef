@@ -47,6 +47,18 @@ class ConditionReuseTest {
     }
 
     @Test
+    fun mergedCopyReplacesOnlySuppliedPredicates() {
+        val original = MethodCondition<ConditionReuseFixtures>().exceptionTypes { it.isEmpty() }
+        val copy = original.copy()
+        copy mergeWith MethodCondition<ConditionReuseFixtures>().name { it != "staticValue" }
+        assertEquals(listOf("instanceValue"), names(copy.copy()))
+
+        copy mergeWith MethodCondition<ConditionReuseFixtures>().exceptionTypes { Exception::class.java in it }
+        assertEquals(listOf("throwing"), names(copy))
+        assertEquals(listOf("instanceValue", "staticValue"), names(original).sorted())
+    }
+
+    @Test
     fun mergeWithKeepsConditions() {
         assertEquals(listOf("staticValue"), names(MethodCondition<ConditionReuseFixtures>().also { it mergeWith staticOnly() }))
         assertEquals(listOf("throwing"), names(MethodCondition<ConditionReuseFixtures>().also { it mergeWith throwingOnly() }))

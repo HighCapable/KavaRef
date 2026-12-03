@@ -110,6 +110,14 @@ class AnnotationConditionTest {
     }
 
     @Test
+    fun annotationPredicateMatchesAnnotationValues() {
+        val fields = resolver.field { annotations { values -> values.any { it is AnnotationConditionFixtures.Defaults && it.count == 2 } } }
+
+        assertEquals(listOf("doubleCount"), fields.map { it.self.name })
+        assertEquals(listOf("none"), annotatedNames { annotations { it.isEmpty() } })
+    }
+
+    @Test
     fun annotationsNotExcludeExactAnnotations() {
         assertEquals(listOf("both", "none"), annotatedNames { annotationsNot(AnnotationConditionFixtures.First::class) })
         assertEquals(listOf("firstOnly", "none"), annotatedNames { annotationsNot(AnnotationConditionFixtures.Second::class, AnnotationConditionFixtures.First::class) })
@@ -121,6 +129,21 @@ class AnnotationConditionTest {
         assertEquals(1, find(setOf(AnnotationConditionFixtures.Second::class, AnnotationConditionFixtures.First::class), setOf(AnnotationConditionFixtures.Second::class)))
         assertEquals(0, find(setOf(AnnotationConditionFixtures.First::class), setOf(AnnotationConditionFixtures.Second::class)))
         assertEquals(0, find(setOf(AnnotationConditionFixtures.Second::class), setOf(AnnotationConditionFixtures.First::class, AnnotationConditionFixtures.Second::class)))
+    }
+
+    @Test
+    fun parameterAnnotationPredicateKeepsUnannotatedPositions() {
+        val marked = resolver.constructor {
+            parameterAnnotations { groups ->
+                groups.size == 3 && groups[0].any { it is AnnotationConditionFixtures.First } &&
+                    groups[0].any { it is AnnotationConditionFixtures.Second } && groups[1].isEmpty() &&
+                    groups[2].singleOrNull() is AnnotationConditionFixtures.Second
+            }
+        }
+        val noParameters = resolver.constructor { parameterAnnotations { it.isEmpty() } }
+
+        assertEquals(listOf(3), marked.map { it.self.parameterTypes.size })
+        assertEquals(listOf(0), noParameters.map { it.self.parameterTypes.size })
     }
 
     @Test

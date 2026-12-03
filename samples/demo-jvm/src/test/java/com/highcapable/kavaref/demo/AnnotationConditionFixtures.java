@@ -56,6 +56,18 @@ public class AnnotationConditionFixtures {
         int count() default 1;
     }
 
+    @Defaults
+    int defaultCount;
+
+    @Defaults(count = 2)
+    int doubleCount;
+
+    AnnotationConditionFixtures() {
+    }
+
+    AnnotationConditionFixtures(@First @Second String first, String middle, @Second String last) {
+    }
+
     @First
     @Second
     public void both() {

@@ -35,8 +35,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
+import java.lang.reflect.WildcardType
 import java.net.URLClassLoader
 
 /**
@@ -127,6 +129,38 @@ class TypeConditionTest {
     fun vagueTypesMatchParameterAndExceptionPositions() {
         assertEquals(listOf("mixed"), resolver.method { name = "mixed"; parameters(VagueType, String::class) }.map { it.self.name })
         assertEquals(listOf("exceptions"), resolver.method { exceptionTypes(VagueType, VagueType) }.map { it.self.name })
+    }
+
+    @Test
+    fun exceptionTypePredicateKeepsDeclarationOrder() {
+        val methods = resolver.method { exceptionTypes { it == listOf(IllegalArgumentException::class.java, IllegalStateException::class.java) } }
+
+        assertEquals(listOf("exceptions"), methods.map { it.self.name })
+    }
+
+    @Test
+    fun genericParameterPredicateMatchesWildcardLowerBound() {
+        val methods = resolver.method {
+            genericParameters { types ->
+                val list = types.singleOrNull() as? ParameterizedType
+                val argument = list?.actualTypeArguments?.singleOrNull() as? WildcardType
+                list?.rawType == List::class.java && argument?.lowerBounds?.singleOrNull() == Number::class.java
+            }
+        }
+
+        assertEquals(listOf("lowerBounded"), methods.map { it.self.name })
+    }
+
+    @Test
+    fun typeParameterPredicateMatchesNamesAndBoundsInOrder() {
+        val methods = resolver.method {
+            typeParameters { variables ->
+                variables.map { it.name } == listOf("A", "B") &&
+                    variables.map { it.bounds.singleOrNull() } == listOf(Number::class.java, CharSequence::class.java)
+            }
+        }
+
+        assertEquals(listOf("mixedTypeParams"), methods.map { it.self.name })
     }
 
     @Test

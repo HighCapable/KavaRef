@@ -26,6 +26,7 @@ import com.highcapable.kavaref.condition.MethodCondition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.TypeVariable
 
 /**
  * Empty conditions select members without annotations, type parameters or declared exceptions.
@@ -48,6 +49,22 @@ class EmptyConditionTest {
     fun emptyTypeParametersMatchNonGenericExecutables() {
         assertEquals(listOf("generic", "throwingGeneric"), names { emptyTypeParametersNot() })
         assertTrue(names { emptyTypeParameters() }.none { it == "generic" || it == "throwingGeneric" })
+    }
+
+    @Test
+    fun exceptionPredicatesDistinguishTypeVariablesFromErasedClasses() {
+        val erased = names { exceptionTypes { it.singleOrNull() == Exception::class.java } }
+        val concrete = names { genericExceptionTypes { it.singleOrNull() == Exception::class.java } }
+        val generic = names {
+            genericExceptionTypes { types ->
+                val exception = types.singleOrNull() as? TypeVariable<*>
+                exception?.name == "E" && exception.bounds.singleOrNull() == Exception::class.java
+            }
+        }
+
+        assertEquals(throwing, erased)
+        assertEquals(listOf("throwing"), concrete)
+        assertEquals(listOf("throwingGeneric"), generic)
     }
 
     @Test

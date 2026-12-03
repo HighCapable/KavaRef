@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.lang.reflect.TypeVariable
 
 /**
  * Empty conditions and their negation distinguish annotations, type parameters, and declared exceptions.
@@ -51,6 +52,22 @@ class EmptyConditionInstrumentedTest {
     fun emptyTypeParametersMatchNonGenericExecutables() {
         assertEquals(listOf("generic", "throwingGeneric"), names { emptyTypeParametersNot() })
         assertTrue(names { emptyTypeParameters() }.none { it == "generic" || it == "throwingGeneric" })
+    }
+
+    @Test
+    fun exceptionPredicatesDistinguishTypeVariablesFromErasedClasses() {
+        val erased = names { exceptionTypes { it.singleOrNull() == Exception::class.java } }
+        val concrete = names { genericExceptionTypes { it.singleOrNull() == Exception::class.java } }
+        val generic = names {
+            genericExceptionTypes { types ->
+                val exception = types.singleOrNull() as? TypeVariable<*>
+                exception?.name == "E" && exception.bounds.singleOrNull() == Exception::class.java
+            }
+        }
+
+        assertEquals(throwing, erased)
+        assertEquals(listOf("throwing"), concrete)
+        assertEquals(listOf("throwingGeneric"), generic)
     }
 
     @Test
