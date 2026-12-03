@@ -19,6 +19,8 @@
  *
  * This file is created by fankes on 2026/10/9.
  */
+@file:Suppress("SameParameterValue")
+
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
@@ -30,7 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Annotation conditions match member and parameter annotations and validate unresolved or vague types.
+ * Annotation conditions match member and parameter annotations and validate unresolved types.
  */
 class AnnotationConditionTest {
 
@@ -82,24 +84,37 @@ class AnnotationConditionTest {
     }
 
     @Test
-    fun vagueAnnotationTypesAreRejectedAcrossShortCircuitBoundaries() {
+    fun vagueAnnotationRepresentationsMatchRequiredSubsetsAndEmptySets() {
         val vagueTypes = listOf(VagueType, VagueType::class, VagueType::class.java, VagueType::class.java.name)
 
         vagueTypes.forEach { vagueType ->
-            annotationConditions(vagueType).forEach { condition ->
-                assertThrows(IllegalStateException::class.java) { AnnotationConditionFixtures::class.resolve().method(condition) }
-                assertThrows(IllegalStateException::class.java) { names(condition) }
-            }
+            assertEquals(listOf("both", "firstOnly", "none"), annotatedNames { annotations(vagueType) })
+            assertEquals(listOf("both", "firstOnly"), annotatedNames { annotations(AnnotationConditionFixtures.First::class, vagueType) })
+            assertEquals(listOf("none"), annotatedNames { annotationsNot(AnnotationConditionFixtures.First::class, vagueType) })
+            assertEquals(emptyList<String>(), annotatedNames { annotationsNot(vagueType) })
         }
     }
 
     @Test
-    fun missingAnnotationTypeDoesNotHideVagueTypeInOptionalMode() {
-        assertThrows(IllegalStateException::class.java) {
-            names { annotationsNot("com.example.Missing", VagueType) }
-        }
-        assertThrows(IllegalStateException::class.java) {
-            names { parameterAnnotationsNot(setOf("com.example.Missing"), setOf(VagueType)) }
+    fun unresolvedAnnotationTypesWithWildcardValidateBeforeFilteringAndFailClosed() {
+        val conditions = listOf<MethodCondition<AnnotationConditionFixtures>.() -> Unit>(
+            { name = "absent"; annotations(VagueType, "com.example.Missing") },
+            { name = "none"; annotationsNot("com.example.Missing", VagueType) },
+            { name = "none"; parameterAnnotations(setOf(VagueType, "com.example.Missing")) },
+            { name = "annotatedParameters"; parameterAnnotationsNot(emptySet(), setOf("com.example.Missing", VagueType)) },
+            { name = "absent"; annotatedReturnType(VagueType, "com.example.Missing") },
+            { name = "none"; annotatedReturnTypeNot("com.example.Missing", VagueType) },
+            { name = "staticValue"; annotatedReceiverType(VagueType, "com.example.Missing") },
+            { name = "staticValue"; annotatedReceiverTypeNot("com.example.Missing", VagueType) },
+            { name = "none"; annotatedParameterTypes(setOf(VagueType, "com.example.Missing")) },
+            { name = "typeAnnotatedParameters"; annotatedParameterTypesNot(emptySet(), setOf("com.example.Missing", VagueType)) },
+            { name = "none"; annotatedExceptionTypes(setOf(VagueType, "com.example.Missing")) },
+            { name = "typeAnnotatedExceptions"; annotatedExceptionTypesNot(emptySet(), setOf("com.example.Missing", VagueType)) }
+        )
+
+        conditions.forEach { condition ->
+            assertThrows(ClassNotFoundException::class.java) { AnnotationConditionFixtures::class.resolve().method(condition) }
+            assertEquals(emptyList<String>(), names(condition))
         }
     }
 

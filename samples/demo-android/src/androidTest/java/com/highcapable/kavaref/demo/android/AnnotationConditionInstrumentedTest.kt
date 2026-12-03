@@ -31,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Annotation conditions match exact sets and default values, and reject missing or vague types.
+ * Annotation conditions match exact sets, wildcard subsets, and default values, and validate missing types.
  */
 @RunWith(AndroidJUnit4::class)
 class AnnotationConditionInstrumentedTest {
@@ -72,24 +72,29 @@ class AnnotationConditionInstrumentedTest {
     }
 
     @Test
-    fun vagueAnnotationTypesAreRejectedAcrossShortCircuitBoundaries() {
+    fun vagueAnnotationRepresentationsMatchRequiredSubsetsAndEmptySets() {
         val vagueTypes = listOf(VagueType, VagueType::class, VagueType::class.java, VagueType::class.java.name)
 
         vagueTypes.forEach { vagueType ->
-            annotationConditions(vagueType).forEach { condition ->
-                assertThrows(IllegalStateException::class.java) { AnnotationConditionFixtures::class.resolve().method(condition) }
-                assertThrows(IllegalStateException::class.java) { names(condition) }
-            }
+            assertEquals(listOf("both", "firstOnly", "none"), annotatedNames { annotations(vagueType) })
+            assertEquals(listOf("both", "firstOnly"), annotatedNames { annotations(AnnotationConditionFixtures.First::class, vagueType) })
+            assertEquals(listOf("none"), annotatedNames { annotationsNot(AnnotationConditionFixtures.First::class, vagueType) })
+            assertEquals(emptyList<String>(), annotatedNames { annotationsNot(vagueType) })
         }
     }
 
     @Test
-    fun missingAnnotationTypeDoesNotHideVagueTypeInOptionalMode() {
-        assertThrows(IllegalStateException::class.java) {
-            names { annotationsNot("com.example.Missing", VagueType) }
-        }
-        assertThrows(IllegalStateException::class.java) {
-            names { parameterAnnotationsNot(setOf("com.example.Missing"), setOf(VagueType)) }
+    fun unresolvedAnnotationTypesWithWildcardValidateBeforeFilteringAndFailClosed() {
+        val conditions = listOf<MethodCondition<AnnotationConditionFixtures>.() -> Unit>(
+            { name = "absent"; annotations(VagueType, "com.example.Missing") },
+            { name = "none"; annotationsNot("com.example.Missing", VagueType) },
+            { name = "none"; parameterAnnotations(setOf(VagueType, "com.example.Missing")) },
+            { name = "annotatedParameters"; parameterAnnotationsNot(emptySet(), setOf("com.example.Missing", VagueType)) }
+        )
+
+        conditions.forEach { condition ->
+            assertThrows(ClassNotFoundException::class.java) { AnnotationConditionFixtures::class.resolve().method(condition) }
+            assertEquals(emptyList<String>(), names(condition))
         }
     }
 
