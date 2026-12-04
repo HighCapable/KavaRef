@@ -295,6 +295,10 @@ object MemberProcessor {
         .filterCondition(context, configuration, MemberCondition.ANNOTATIONS_CONDITION, condition.annotationsCondition) { key, value ->
             key(value.annotations.toList())
         }
+        .filterCondition(context, configuration, MemberCondition.ANNOTATIONS_BY_TYPE_CONDITION, condition.annotationsByTypeCondition) { key, value ->
+            val type = key.first.toAnnotationClass(context)
+            type != null && key.second(value.annotationsByType(type).toList())
+        }
         .filterEmpty(configuration, condition, MemberCondition.EMPTY_ANNOTATIONS, MemberCondition.EMPTY_ANNOTATIONS_NOT) { it.annotations.size }
         .filter(configuration, MemberCondition.GENERIC_STRING, condition.genericString) { key, value -> value.genericString == key }
 
@@ -523,6 +527,7 @@ object MemberProcessor {
     private fun validateTypes(context: ResolveContext, condition: MemberCondition<*, *, *>) {
         condition.annotations.forEach { it.toTypeClass(context) }
         condition.annotationsNot.forEach { it.toTypeClass(context) }
+        condition.annotationsByTypeCondition?.first?.toAnnotationClass(context)
 
         if (condition is ExecutableCondition) {
             condition.parameters.forEach { it.toTypeClass(context) }
@@ -685,6 +690,16 @@ object MemberProcessor {
     private fun Collection<Any>.hasUnresolvedType(context: ResolveContext) =
         context.isOptional && any { it is String && context.resolve(it).isFailure }
 
+    private fun Any.toAnnotationClass(context: ResolveContext): Class<out Annotation>? {
+        if (this is String && context.isOptional && context.resolve(this).isFailure) return null
+
+        val type = if (this is Annotation) annotationClass.java else toTypeClass(context)
+        require(type.isAnnotation) {
+            "Not an annotation type: $type"
+        }
+        return type.asSubclass(classOf<Annotation>())
+    }
+
     private fun Any.toTypeClass(context: ResolveContext, noVague: String? = null): Class<*> {
         fun Class<*>.parseVagueType() =
             if (this == classOf<VagueType>())
@@ -729,7 +744,7 @@ object MemberProcessor {
         private val classLoaders = listOfNotNull(
             configuration.declaringClass.classLoader,
             ClassLoaderProvider.classLoader,
-            ClassLoaderProvider::class.java.classLoader
+            classOf<ClassLoaderProvider>().classLoader
         ).distinct()
 
         private val resolved = mutableMapOf<String, Result<Class<*>>>()

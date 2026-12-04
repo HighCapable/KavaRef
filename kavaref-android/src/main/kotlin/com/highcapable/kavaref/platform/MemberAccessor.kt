@@ -23,6 +23,7 @@
 
 package com.highcapable.kavaref.platform
 
+import android.os.Build
 import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
@@ -47,6 +48,12 @@ internal open class MemberAccessor(open val member: Member) {
         is Field -> (member as Field).toGenericString()
         else -> error("Unsupported member type: $member")
     }
+
+    fun annotationsByType(type: Class<out Annotation>): Array<out Annotation> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) when (member) {
+            is AnnotatedElement -> (member as AnnotatedElement).getDeclaredAnnotationsByType(type)
+            else -> error("Unsupported member type: $this")
+        } else error("getDeclaredAnnotationsByType requires Android API 24 or later.")
 
     override fun toString() = member.toString()
 }

@@ -78,6 +78,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun annotations(vararg annotations: Any) = apply { super.annotations(*annotations) }
     override fun annotationsNot(vararg annotations: Any) = apply { super.annotationsNot(*annotations) }
     override fun annotations(condition: (List<Annotation>) -> Boolean) = apply { super.annotations(condition) }
+    override fun annotations(type: Any, condition: (List<Annotation>) -> Boolean) = apply { super.annotations(type, condition) }
     override fun emptyAnnotations() = apply { super.emptyAnnotations() }
     override fun emptyAnnotationsNot() = apply { super.emptyAnnotationsNot() }
     override fun genericString(genericString: String) = apply { super.genericString(genericString) }

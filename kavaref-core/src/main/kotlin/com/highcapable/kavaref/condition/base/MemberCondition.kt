@@ -30,6 +30,7 @@ import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Executable
 import java.lang.reflect.Field
 import java.lang.reflect.Member
+import kotlin.reflect.KClass
 
 /**
  * Base class for defining conditions on members [M], [R].
@@ -167,6 +168,12 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     var annotationsCondition: ((List<Annotation>) -> Boolean)? = null
 
     /**
+     * The annotation type and condition for its declared instances.
+     * @see AnnotatedElement.getDeclaredAnnotationsByType
+     */
+    var annotationsByTypeCondition: Pair<Any, (List<Annotation>) -> Boolean>? = null
+
+    /**
      * @see Executable.toGenericString
      * @see Field.toGenericString
      */
@@ -220,6 +227,19 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     /** @see AnnotatedElement.getDeclaredAnnotations */
     open fun annotations(condition: (List<Annotation>) -> Boolean) = apply {
         this.annotationsCondition = condition
+    }
+
+    /**
+     * Matches the declared annotations of [type], expanding repeatable annotation containers.
+     *
+     * The condition receives an empty list when no annotations of the specified type are present.
+     * Other annotation conditions still use the original declared annotations.
+     * @see AnnotatedElement.getDeclaredAnnotationsByType
+     * @param type the annotation type, specified as a [Class], [KClass], class name or annotation instance.
+     * @param condition the condition for the annotation instances, in their original order.
+     */
+    open fun annotations(type: Any, condition: (List<Annotation>) -> Boolean) = apply {
+        this.annotationsByTypeCondition = type to condition
     }
 
     /** @see AnnotatedElement.getDeclaredAnnotations */
@@ -292,6 +312,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         newSelf.annotations.addAll(annotations)
         newSelf.annotationsNot.addAll(annotationsNot)
         newSelf.annotationsCondition = annotationsCondition
+        newSelf.annotationsByTypeCondition = annotationsByTypeCondition
         newSelf.genericString = genericString
         newSelf.superclassMode = superclassMode
         newSelf.superclassFilter = superclassFilter
@@ -326,6 +347,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
             annotationsNot.addAll(it)
         }
         other.annotationsCondition?.let { annotationsCondition = it }
+        other.annotationsByTypeCondition?.let { annotationsByTypeCondition = it }
         other.genericString?.let { genericString = it }
         superclassMode = maxOf(superclassMode, other.superclassMode)
         other.superclassFilter?.let { superclassFilter = it }
@@ -366,6 +388,8 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         ANNOTATIONS to annotations,
         ANNOTATIONS_NOT to annotationsNot,
         ANNOTATIONS_CONDITION to annotationsCondition,
+        ANNOTATIONS_BY_TYPE to annotationsByTypeCondition?.first,
+        ANNOTATIONS_BY_TYPE_CONDITION to annotationsByTypeCondition?.second,
         EMPTY_ANNOTATIONS to emptyConditionOf(EMPTY_ANNOTATIONS),
         EMPTY_ANNOTATIONS_NOT to emptyConditionOf(EMPTY_ANNOTATIONS_NOT),
         GENERIC_STRING to genericString,
@@ -391,6 +415,8 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         const val ANNOTATIONS = "annotations"
         const val ANNOTATIONS_NOT = "annotationsNot"
         const val ANNOTATIONS_CONDITION = "annotationsCondition"
+        const val ANNOTATIONS_BY_TYPE = "annotationsByType"
+        const val ANNOTATIONS_BY_TYPE_CONDITION = "annotationsByTypeCondition"
         const val EMPTY_ANNOTATIONS = "emptyAnnotations"
         const val EMPTY_ANNOTATIONS_NOT = "emptyAnnotationsNot"
         const val GENERIC_STRING = "genericString"

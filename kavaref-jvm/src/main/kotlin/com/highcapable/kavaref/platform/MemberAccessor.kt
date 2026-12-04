@@ -48,5 +48,10 @@ internal open class MemberAccessor(open val member: Member) {
         else -> error("Unsupported member type: $member")
     }
 
+    fun annotationsByType(type: Class<out Annotation>): Array<out Annotation> = when (member) {
+        is AnnotatedElement -> (member as AnnotatedElement).getDeclaredAnnotationsByType(type)
+        else -> error("Unsupported member type: $this")
+    }
+
     override fun toString() = member.toString()
 }

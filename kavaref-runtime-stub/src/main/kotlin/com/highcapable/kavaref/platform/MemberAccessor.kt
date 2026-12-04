@@ -29,9 +29,12 @@ import java.lang.reflect.Member
  * Accessor for [Member] to provide platform-specific features.
  */
 open class MemberAccessor(open val member: Member) {
+
     val name: String get() = error("Stub!")
     val modifiers: Int get() = error("Stub!")
     val isSynthetic: Boolean get() = error("Stub!")
     val annotations: Array<Annotation> get() = error("Stub!")
     val genericString: String get() = error("Stub!")
+
+    fun annotationsByType(type: Class<out Annotation>): Array<out Annotation> = error("Stub!")
 }
