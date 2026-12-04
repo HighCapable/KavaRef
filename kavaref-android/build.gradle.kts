@@ -25,5 +25,9 @@ android {
 
 dependencies {
     lintPublish(projects.kavarefAndroidLint)
+
+    implementation(platform(libs.betterandroid.bom))
+    implementation(libs.betterandroid.system.extension)
+
     implementation(projects.kavarefCore)
 }

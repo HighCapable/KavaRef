@@ -23,7 +23,7 @@
 
 package com.highcapable.kavaref.platform
 
-import android.os.Build
+import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
 import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Constructor
 import java.lang.reflect.Executable
@@ -38,49 +38,49 @@ import java.lang.reflect.TypeVariable
 internal class ExecutableAccessor(override val member: Member) : MemberAccessor(member) {
 
     val parameterTypes: Array<Class<*>> get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).parameterTypes
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).parameterTypes
         member is Constructor<*> -> member.parameterTypes
         member is Method -> member.parameterTypes
         else -> error("Unsupported member type: $member")
     }
     val parameterCount: Int get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).parameterCount
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).parameterCount
         member is Constructor<*> -> member.parameterTypes.size
         member is Method -> member.parameterTypes.size
         else -> error("Unsupported member type: $member")
     }
     val typeParameters: Array<out TypeVariable<*>> get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).typeParameters
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).typeParameters
         member is Constructor<*> -> member.typeParameters
         member is Method -> member.typeParameters
         else -> error("Unsupported member type: $member")
     }
     val exceptionTypes: Array<Class<*>> get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).exceptionTypes
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).exceptionTypes
         member is Constructor<*> -> member.exceptionTypes
         member is Method -> member.exceptionTypes
         else -> error("Unsupported member type: $member")
     }
     val genericExceptionTypes: Array<Type> get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).genericExceptionTypes
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).genericExceptionTypes
         member is Constructor<*> -> member.genericExceptionTypes
         member is Method -> member.genericExceptionTypes
         else -> error("Unsupported member type: $member")
     }
     val genericParameterTypes: Array<Type> get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).genericParameterTypes
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).genericParameterTypes
         member is Constructor<*> -> member.genericParameterTypes
         member is Method -> member.genericParameterTypes
         else -> error("Unsupported member type: $member")
     }
     val isVarArgs: Boolean get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).isVarArgs
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).isVarArgs
         member is Constructor<*> -> member.isVarArgs
         member is Method -> member.isVarArgs
         else -> error("Unsupported member type: $member")
     }
     val parameterAnnotations: Array<Array<Annotation>> get() = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> (member as Executable).parameterAnnotations
+        AndroidVersion.isAtLeast(AndroidVersion.O) -> (member as Executable).parameterAnnotations
         member is Constructor<*> -> member.parameterAnnotations
         member is Method -> member.parameterAnnotations
         else -> error("Unsupported member type: $member")
