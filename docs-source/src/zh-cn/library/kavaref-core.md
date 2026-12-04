@@ -292,7 +292,7 @@ myClass.resolve()
 
 ### 自由条件
 
-在 `MemberCondition` 中，`name`、`type`、`parameterCount` 等条件都可以使用 Kotlin lambda 特性创建自由过滤条件。
+在 `MemberCondition` 中，`name`、`type`、`parameterCount` 等条件都可以使用 Kotlin DSL 特性创建自由过滤条件。
 
 假设我们要得到 `Test` 中的 `doTask` 方法，可以使用以下实现。
 
@@ -304,7 +304,7 @@ val test: Test
 // 使用 KavaRef 调用并执行
 Test::class.resolve()
     .firstMethod {
-        // 使用 lambda 来设置方法名
+        // 使用 Lambda 来设置方法名
         name {
             // 设置名称不区分大小写
             it.equals("dotask", ignoreCase = true)
@@ -314,13 +314,13 @@ Test::class.resolve()
     }.of(test).invoke("task_name")
 ```
 
-除了上述基础条件外，你还可以对注解、异常和泛型等复杂信息编写 lambda 过滤条件：
+除了上述基础条件外，你还可以对注解、异常和泛型等复杂信息编写 Lambda 过滤条件：
 
-- `annotations`：通过 lambda 重载直接对成员 (方法、构造方法或字段) 上声明的注解实例进行自定义匹配，传入的参数为 `List<Annotation>` (保持原始声明结构，可重复注解以容器形式传入)。由于 `annotations(Task::class)` 要求成员上声明的注解与指定列表完全一致，若只需匹配是否包含 `@Task(name = "sync")`，可改用 lambda 重载：
+- `annotations`：通过 Lambda 重载直接对成员 (方法、构造方法或字段) 上声明的注解实例进行自定义匹配，传入的参数为 `List<Annotation>` (保持原始声明结构，可重复注解以容器形式传入)。由于 `annotations(Task::class)` 要求成员上声明的注解与指定列表完全一致，若只需匹配是否包含 `@Task(name = "sync")`，可改用 Lambda 重载：
 - 匹配包含目标注解的成员：`annotations { it.any { a -> a is Task && a.name == "sync" } }`
 - 排除包含目标注解的成员：`annotations { it.none { a -> a is Task && a.name == "sync" } }`
 
-方法和构造方法还支持以下 lambda 条件重载：
+方法和构造方法还支持以下 Lambda 条件重载：
 
 - `exceptionTypes`：接收声明的异常列表 (`List<Class<*>>`)。例如 `exceptionTypes { it.isEmpty() }` 匹配无异常声明的成员。
 - `parameterAnnotations`：接收按参数顺序排列的二维注解列表 (`List<List<Annotation>>`)，每个参数位置均占有一项 (无注解时为空列表)。例如 `parameterAnnotations { it.getOrNull(1)?.isNotEmpty() == true }` 匹配第二个参数带有注解的成员。
@@ -380,7 +380,7 @@ box.asResolver()
 
 ::: tip
 
-`TypeMatcher` 是一个函数式接口，你也可以通过 lambda 创建自定义匹配条件。
+`TypeMatcher` 是一个函数式接口，你也可以通过 Lambda 创建自定义匹配条件。
 
 `Class.toTypeMatcher()` 只匹配相同的 `Class`，`Type.toTypeMatcher()` 则创建 `ExactTypeMatcher`，按原生 `Type` 的相等性精确匹配，不会擦除泛型实参或归一化通配符。
 
@@ -720,7 +720,7 @@ KavaRef.setLogger(MyLogger())
 
 上述内容讲解的均为标准场景下的使用方法，如果你有更加细粒度的使用场景，你可以手动创建 KavaRef 的相关组件。
 
-如果你不喜欢 Kotlin DSL 的写法，你可以手动创建链式调用。
+如果你不喜欢 Kotlin Lambda 的写法，你可以手动创建链式调用。
 
 > 示例如下
 

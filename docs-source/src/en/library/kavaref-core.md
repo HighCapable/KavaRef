@@ -306,7 +306,7 @@ You can also use [Create Class Object](kavaref-extension.md#create-class-object)
 
 ### Freedom Conditions
 
-In `MemberCondition`, `name`, `type`, `parameterCount` and other conditions can all use the Kotlin lambda feature to create free filtering conditions.
+In `MemberCondition`, `name`, `type`, `parameterCount` and other conditions can all use the Kotlin DSL feature to create free filtering conditions.
 
 Suppose we want to get the `doTask` method in `Test`, we can use the following implementation.
 
@@ -766,7 +766,7 @@ you can find the corresponding integration methods in [here](../config/runtime-l
 The above content explains all the usage methods in standard scenarios.
 If you have a more fine-grained usage scenario, you can manually create related components of KavaRef.
 
-If you don't like the Kotlin DSL writing, you can create chained calls manually.
+If you don't like the Kotlin lambda writing, you can create chained calls manually.
 
 > The following example
 
