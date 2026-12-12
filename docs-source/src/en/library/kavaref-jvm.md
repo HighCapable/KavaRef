@@ -44,6 +44,7 @@ Please change `<version>` to the version displayed at the top of this document.
 
 ## Function Introduction
 
+You can view the KDoc [click here](kdoc://kavaref-jvm).
+
 The core base module provides essential support for using KavaRef on the JVM platform.
-It does not expose any public API for direct use.
 Please refer to [kavaref-core](./kavaref-core.md) to utilize these functionalities.

@@ -44,4 +44,6 @@ implementation("com.highcapable.kavaref:kavaref-jvm:<version>")
 
 ## 功能介绍
 
-底座提供了在 JVM 平台上使用 KavaRef 的核心功能支持，其中没有公开的调用 API，请参考 [kavaref-core](./kavaref-core.md) 来使用这些功能。
+你可以 [点击这里](kdoc://kavaref-jvm) 查看 KDoc。
+
+底座提供了在 JVM 平台上使用 KavaRef 的核心功能支持，请参考 [kavaref-core](./kavaref-core.md) 来使用这些功能。

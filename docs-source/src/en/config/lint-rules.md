@@ -10,11 +10,10 @@ The following are all Lint rules currently in effect (Some rules are only effect
 
 <div class="lint-rules-table">
 
-| Issue ID                                                                                                                                                           | Category       | Severity        | Priority | Brief Description                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------- | -------- | ------------------------------------------- |
-| [UnsupportedExecutableCondition](repo://tree/main/kavaref-android-lint/src/main/java/com/highcapable/kavaref/android/lint/detector/ExecutableConditionDetector.kt) | `CORRECTNESS`  | `ERROR`         | `10`     | Unsupported executable condition on Android |
-| [EmptyConditionArguments](repo://tree/main/kavaref-android-lint/src/main/java/com/highcapable/kavaref/android/lint/detector/ExecutableConditionDetector.kt)        | `CORRECTNESS`  | `WARNING`       | `5`      | Condition function without arguments        |
-| [ReplaceWithKavaRefExtension](repo://tree/main/kavaref-android-lint/src/main/java/com/highcapable/kavaref/android/lint/detector/ExtensionUsageDetector.kt)         | `PRODUCTIVITY` | `INFORMATIONAL` | `5`      | Use KavaRef's extension instead             |
+| Issue ID                                                                                                                                                    | Category       | Severity        | Priority | Brief Description                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------- | -------- | ------------------------------------ |
+| [EmptyConditionArguments](repo://tree/main/kavaref-android-lint/src/main/java/com/highcapable/kavaref/android/lint/detector/ExecutableConditionDetector.kt) | `CORRECTNESS`  | `WARNING`       | `5`      | Condition function without arguments |
+| [ReplaceWithKavaRefExtension](repo://tree/main/kavaref-android-lint/src/main/java/com/highcapable/kavaref/android/lint/detector/ExtensionUsageDetector.kt)  | `PRODUCTIVITY` | `INFORMATIONAL` | `5`      | Use KavaRef's extension instead      |
 
 </div>
 
@@ -28,7 +27,7 @@ If you want to disable a specific rule or change its severity, you can create a 
 <?xml version="1.0" encoding="UTF-8"?>
 <lint>
     <issue id="ReplaceWithKavaRefExtension" severity="ignore" />
-    <issue id="UnsupportedExecutableCondition" severity="error" />
+    <issue id="EmptyConditionArguments" severity="error" />
 </lint>
 ```
 
@@ -47,7 +46,7 @@ You can also control them directly in Gradle.
 android {
     lint {
         disable += "ReplaceWithKavaRefExtension"
-        error += "UnsupportedExecutableCondition"
+        error += "EmptyConditionArguments"
     }
 }
 ```
@@ -61,7 +60,7 @@ android {
     lint {
         checkOnly += setOf(
             "ReplaceWithKavaRefExtension",
-            "UnsupportedExecutableCondition"
+            "EmptyConditionArguments"
         )
     }
 }
