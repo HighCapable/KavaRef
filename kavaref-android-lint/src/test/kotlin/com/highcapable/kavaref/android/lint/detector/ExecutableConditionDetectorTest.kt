@@ -28,7 +28,7 @@ import org.junit.Assert
 import org.junit.Test
 
 /**
- * Covers unsupported executable conditions, empty arguments and Kotlin and Java fixes
+ * Covers empty condition arguments and Kotlin and Java fixes
  * that preserve receiver evaluation, fluent chains and expression results.
  */
 class ExecutableConditionDetectorTest {
@@ -49,15 +49,6 @@ class ExecutableConditionDetectorTest {
             }
 
             open class ExecutableCondition : MemberCondition() {
-                val annotatedReturnType = mutableSetOf<Any>()
-                val annotatedReturnTypeNot = mutableSetOf<Any>()
-                val annotatedReceiverType = mutableSetOf<Any>()
-                val annotatedReceiverTypeNot = mutableSetOf<Any>()
-                val annotatedParameterTypes = mutableListOf<Set<Any>>()
-                val annotatedParameterTypesNot = mutableListOf<Set<Any>>()
-                val annotatedExceptionTypes = mutableListOf<Set<Any>>()
-                val annotatedExceptionTypesNot = mutableListOf<Set<Any>>()
-
                 open fun parameters(vararg types: Any) = this
                 open fun parametersNot(vararg types: Any) = this
                 open fun emptyParameters() = this
@@ -78,14 +69,6 @@ class ExecutableConditionDetectorTest {
                 open fun genericParametersNot(vararg types: Any) = this
                 open fun parameterAnnotations(vararg annotations: Set<Any>) = this
                 open fun parameterAnnotationsNot(vararg annotations: Set<Any>) = this
-                open fun annotatedReturnType(vararg types: Any) = this
-                open fun annotatedReturnTypeNot(vararg types: Any) = this
-                open fun annotatedReceiverType(vararg types: Any) = this
-                open fun annotatedReceiverTypeNot(vararg types: Any) = this
-                open fun annotatedParameterTypes(vararg types: Set<Any>) = this
-                open fun annotatedParameterTypesNot(vararg types: Set<Any>) = this
-                open fun annotatedExceptionTypes(vararg types: Set<Any>) = this
-                open fun annotatedExceptionTypesNot(vararg types: Set<Any>) = this
             }
             """.trimIndent()
         )
@@ -105,9 +88,6 @@ class ExecutableConditionDetectorTest {
                 override fun emptyExceptionTypes() = this
                 override fun genericParameters(vararg types: Any) = this
                 override fun parameterAnnotations(vararg annotations: Set<Any>) = this
-                override fun annotatedReturnType(vararg types: Any) = this
-                override fun annotatedParameterTypes(vararg types: Set<Any>) = this
-                override fun annotatedExceptionTypes(vararg types: Set<Any>) = this
             }
             """.trimIndent()
         )
@@ -120,7 +100,6 @@ class ExecutableConditionDetectorTest {
             class ConstructorCondition : ExecutableCondition() {
                 override fun parametersNot(vararg types: Any) = this
                 override fun modifiersNot(vararg modifiers: Any) = this
-                override fun annotatedReceiverTypeNot(vararg types: Any) = this
             }
             """.trimIndent()
         )
@@ -158,10 +137,7 @@ class ExecutableConditionDetectorTest {
                     """.trimIndent()
                 )
             )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
+            .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
             .expect(
                 """
@@ -209,10 +185,7 @@ class ExecutableConditionDetectorTest {
                     """.trimIndent()
                 )
             )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
+            .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
             .expect(
                 """
@@ -239,44 +212,6 @@ class ExecutableConditionDetectorTest {
                 Fix for src/test/pkg/test.kt line 8: Delete Call Expression:
                 @@ -8 +7,0 @@
                 -    condition.modifiers()
-                """.trimIndent()
-            )
-    }
-
-    @Test
-    fun unsupportedAnnotatedConditionWithZeroArgumentsDoesNotDoubleReport() {
-        lint()
-            .allowMissingSdk()
-            .files(
-                CONDITION_STUBS,
-                METHOD_CONDITION_STUB,
-                kotlin(
-                    """
-                    package test.pkg
-
-                    import com.highcapable.kavaref.condition.MethodCondition
-
-                    fun configure(condition: MethodCondition) {
-                        condition.annotatedParameterTypes()
-                        condition.annotatedExceptionTypes()
-                    }
-                    """.trimIndent()
-                )
-            )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
-            .run()
-            .expect(
-                """
-                src/test/pkg/test.kt:6: Error: annotatedParameterTypes is not supported on Android [UnsupportedExecutableCondition]
-                    condition.annotatedParameterTypes()
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/test.kt:7: Error: annotatedExceptionTypes is not supported on Android [UnsupportedExecutableCondition]
-                    condition.annotatedExceptionTypes()
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                2 errors, 0 warnings
                 """.trimIndent()
             )
     }
@@ -484,142 +419,6 @@ class ExecutableConditionDetectorTest {
     }
 
     @Test
-    fun unsupportedFunctionsCoverAllNamesInKotlinAndJava() {
-        lint()
-            .allowMissingSdk()
-            .files(
-                CONDITION_STUBS,
-                METHOD_CONDITION_STUB,
-                CONSTRUCTOR_CONDITION_STUB,
-                kotlin(
-                    """
-                    package test.pkg
-
-                    import com.highcapable.kavaref.condition.MethodCondition
-                    import com.highcapable.kavaref.condition.ConstructorCondition
-
-                    fun configure(condition: MethodCondition, constructor: ConstructorCondition) {
-                        condition.annotatedReturnType(String::class.java)
-                        condition.annotatedReturnTypeNot(String::class.java)
-                        condition.annotatedReceiverType(String::class.java)
-                        constructor.annotatedReceiverTypeNot(String::class.java)
-                        condition.annotatedParameterTypes(setOf(String::class.java))
-                        condition.annotatedParameterTypesNot(setOf(String::class.java))
-                        condition.annotatedExceptionTypes(setOf(String::class.java))
-                        condition.annotatedExceptionTypesNot(setOf(String::class.java))
-                    }
-                    """.trimIndent()
-                ),
-                java(
-                    """
-                    package test.pkg;
-
-                    import com.highcapable.kavaref.condition.MethodCondition;
-                    import java.util.Collections;
-
-                    public class JavaCaller {
-                        public void configure(MethodCondition condition) {
-                            condition.annotatedReturnType(String.class);
-                            condition.annotatedReturnTypeNot(String.class);
-                            condition.annotatedReceiverType(String.class);
-                            condition.annotatedReceiverTypeNot(String.class);
-                            condition.annotatedParameterTypes(Collections.singleton(String.class));
-                            condition.annotatedParameterTypesNot(Collections.singleton(String.class));
-                            condition.annotatedExceptionTypes(Collections.singleton(String.class));
-                            condition.annotatedExceptionTypesNot(Collections.singleton(String.class));
-                        }
-                    }
-                    """.trimIndent()
-                )
-            )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
-            .run()
-            .expectErrorCount(16)
-            .expectWarningCount(0)
-    }
-
-    @Test
-    fun unsupportedPropertiesAndGettersCoverAllNames() {
-        val fixedSources = mutableListOf<String>()
-        lint()
-            .allowMissingSdk()
-            .files(
-                CONDITION_STUBS,
-                kotlin(
-                    """
-                    package test.pkg
-
-                    import com.highcapable.kavaref.condition.base.ExecutableCondition
-
-                    fun configure(condition: ExecutableCondition) {
-                        condition.annotatedReturnType
-                        condition.annotatedReturnTypeNot
-                        condition.annotatedReceiverType
-                        condition.annotatedReceiverTypeNot
-                        condition.annotatedParameterTypes
-                        condition.annotatedParameterTypesNot
-                        condition.annotatedExceptionTypes
-                        condition.annotatedExceptionTypesNot
-                    }
-                    """.trimIndent()
-                ),
-                java(
-                    """
-                    package test.pkg;
-
-                    import com.highcapable.kavaref.condition.base.ExecutableCondition;
-
-                    public class JavaCaller {
-                        public void configure(ExecutableCondition condition) {
-                            condition.getAnnotatedReturnType();
-                            condition.getAnnotatedReturnTypeNot();
-                            condition.getAnnotatedReceiverType();
-                            condition.getAnnotatedReceiverTypeNot();
-                            condition.getAnnotatedParameterTypes();
-                            condition.getAnnotatedParameterTypesNot();
-                            condition.getAnnotatedExceptionTypes();
-                            condition.getAnnotatedExceptionTypesNot();
-                        }
-                    }
-                    """.trimIndent()
-                )
-            )
-            .issues(ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE)
-            .run()
-            .expectErrorCount(16)
-            .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
-                fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
-            }
-
-        Assert.assertEquals(
-            listOf(
-                """
-                package test.pkg;
-
-                import com.highcapable.kavaref.condition.base.ExecutableCondition;
-
-                public class JavaCaller {
-                    public void configure(ExecutableCondition condition) {
-                    }
-                }
-                """.trimIndent(),
-                """
-                package test.pkg
-
-                import com.highcapable.kavaref.condition.base.ExecutableCondition
-
-                fun configure(condition: ExecutableCondition) {
-                }
-                """.trimIndent()
-            ).sorted(),
-            fixedSources.sorted()
-        )
-    }
-
-    @Test
     fun supportedAndUnrelatedConditionsAreIgnored() {
         lint()
             .allowMissingSdk()
@@ -632,9 +431,6 @@ class ExecutableConditionDetectorTest {
                     import com.highcapable.kavaref.condition.base.ExecutableCondition
 
                     class OtherCondition {
-                        val annotatedReturnType = mutableSetOf<Any>()
-                        fun annotatedReturnType(vararg types: Any) = this
-                        fun getAnnotatedReturnType(value: String) = value
                         fun parameters(vararg types: Any) = this
                         fun modifiers(vararg values: Any) = this
                     }
@@ -654,9 +450,7 @@ class ExecutableConditionDetectorTest {
                         condition.emptyTypeParameters().emptyTypeParametersNot()
                         condition.emptyExceptionTypes().emptyExceptionTypesNot()
                         condition.emptyGenericExceptionTypes().emptyGenericExceptionTypesNot()
-                        other.annotatedReturnType().parameters().modifiers()
-                        other.annotatedReturnType.add(String::class.java)
-                        other.getAnnotatedReturnType("value")
+                        other.parameters().modifiers()
                     }
                     """.trimIndent()
                 ),
@@ -680,18 +474,13 @@ class ExecutableConditionDetectorTest {
                             condition.parameterAnnotationsNot(Collections.emptySet());
                             condition.parameters(types);
                             condition.emptyParameters();
-                            other.annotatedReturnType().parameters().modifiers();
-                            other.getAnnotatedReturnType().clear();
-                            other.getAnnotatedReturnType("value");
+                            other.parameters().modifiers();
                         }
                     }
                     """.trimIndent()
                 )
             )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
+            .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
             .expectClean()
     }
@@ -779,87 +568,6 @@ class ExecutableConditionDetectorTest {
     }
 
     @Test
-    fun unsupportedCallFixesPreserveSurroundingExpressions() {
-        val fixedSources = mutableListOf<String>()
-        lint()
-            .allowMissingSdk()
-            .files(
-                CONDITION_STUBS,
-                kotlin(
-                    """
-                    package test.pkg
-
-                    import com.highcapable.kavaref.condition.base.ExecutableCondition
-
-                    fun nextCondition(): ExecutableCondition = error("effect")
-                    fun configure(condition: ExecutableCondition) {
-                        nextCondition().annotatedReturnType()
-                        condition
-                            .annotatedParameterTypes()
-                            .name("target")
-                    }
-                    fun result(condition: ExecutableCondition) = condition.annotatedReturnTypeNot()
-                    """.trimIndent()
-                ),
-                java(
-                    """
-                    package test.pkg;
-
-                    import com.highcapable.kavaref.condition.base.ExecutableCondition;
-
-                    public class JavaCaller {
-                        public ExecutableCondition nextCondition() { throw new IllegalStateException("effect"); }
-                        public ExecutableCondition configure(ExecutableCondition condition) {
-                            nextCondition().annotatedReturnType();
-                            condition.annotatedParameterTypes().name("target");
-                            return condition.annotatedReturnTypeNot();
-                        }
-                    }
-                    """.trimIndent()
-                )
-            )
-            .issues(ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE)
-            .run()
-            .expectErrorCount(6)
-            .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
-                fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
-            }
-
-        Assert.assertEquals(
-            listOf(
-                """
-                package test.pkg;
-
-                import com.highcapable.kavaref.condition.base.ExecutableCondition;
-
-                public class JavaCaller {
-                    public ExecutableCondition nextCondition() { throw new IllegalStateException("effect"); }
-                    public ExecutableCondition configure(ExecutableCondition condition) {
-                        nextCondition();
-                        condition.name("target");
-                        return condition;
-                    }
-                }
-                """.trimIndent(),
-                """
-                package test.pkg
-
-                import com.highcapable.kavaref.condition.base.ExecutableCondition
-
-                fun nextCondition(): ExecutableCondition = error("effect")
-                fun configure(condition: ExecutableCondition) {
-                    nextCondition()
-                    condition
-                        .name("target")
-                }
-                fun result(condition: ExecutableCondition) = condition
-                """.trimIndent()
-            ).sorted(),
-            fixedSources.sorted()
-        )
-    }
-
-    @Test
     fun implicitReceiverFixesRespectLambdaResults() {
         lint()
             .allowMissingSdk()
@@ -877,31 +585,18 @@ class ExecutableConditionDetectorTest {
                         configure {
                             modifiersNot()
                         }
-                        configure {
-                            annotatedReturnType()
-                        }
                         result {
                             genericParametersNot()
-                        }
-                        result {
-                            annotatedReturnTypeNot()
                         }
                     }
                     """.trimIndent()
                 )
             )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
+            .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
-            .expectErrorCount(2)
             .expectWarningCount(2)
             .expectFixDiffs(
                 """
-                Fix for src/test/pkg/test.kt line 12: Delete Call Expression:
-                @@ -12 +11,0 @@
-                -        annotatedReturnType()
                 Fix for src/test/pkg/test.kt line 9: Delete Call Expression:
                 @@ -9 +8,0 @@
                 -        modifiersNot()
@@ -910,51 +605,7 @@ class ExecutableConditionDetectorTest {
     }
 
     @Test
-    fun unsupportedPropertyValuesHaveNoFix() {
-        lint()
-            .allowMissingSdk()
-            .files(
-                CONDITION_STUBS,
-                kotlin(
-                    """
-                    package test.pkg
-
-                    import com.highcapable.kavaref.condition.base.ExecutableCondition
-
-                    fun result(condition: ExecutableCondition) = condition.annotatedReturnType
-                    fun configure(condition: ExecutableCondition) {
-                        val size = (condition.annotatedParameterTypes).size
-                        val present = condition.annotatedReceiverType.isNotEmpty()
-                    }
-                    """.trimIndent()
-                ),
-                java(
-                    """
-                    package test.pkg;
-
-                    import com.highcapable.kavaref.condition.base.ExecutableCondition;
-                    import java.util.Set;
-
-                    public class JavaCaller {
-                        public Set<Object> result(ExecutableCondition condition) {
-                            return condition.getAnnotatedReturnType();
-                        }
-                        public void configure(ExecutableCondition condition) {
-                            int size = (condition.getAnnotatedParameterTypes()).size();
-                            boolean present = condition.getAnnotatedReceiverType().isEmpty();
-                        }
-                    }
-                    """.trimIndent()
-                )
-            )
-            .issues(ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE)
-            .run()
-            .expectErrorCount(6)
-            .expectFixDiffs("")
-    }
-
-    @Test
-    fun propertyMutationAndImplicitChainFixes() {
+    fun implicitReceiverChainFixes() {
         val fixedSources = mutableListOf<String>()
         lint()
             .allowMissingSdk()
@@ -967,23 +618,17 @@ class ExecutableConditionDetectorTest {
                     import com.highcapable.kavaref.condition.base.ExecutableCondition
 
                     fun configure(condition: ExecutableCondition) {
-                        condition.annotatedReturnType += String::class.java
-                        (condition.annotatedReceiverType).clear()
                         condition.apply {
-                            annotatedParameterTypes().parameters(String::class.java)
+                            genericParametersNot().parameters(String::class.java)
                             genericParametersNot().name("target")
                         }
                     }
                     """.trimIndent()
                 )
             )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
+            .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
-            .expectErrorCount(3)
-            .expectWarningCount(1)
+            .expectWarningCount(2)
             .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
                 fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
             }
@@ -1022,11 +667,7 @@ class ExecutableConditionDetectorTest {
                     class Holder {
                         val condition: ExecutableCondition get() = error("effect")
                     }
-                    fun nextCondition(): ExecutableCondition = error("effect")
-                    fun nextType(): Any = error("effect")
-                    fun configure(condition: ExecutableCondition, holder: Holder) {
-                        condition.annotatedReturnType(nextType())
-                        nextCondition().annotatedReturnType.add(nextType())
+                    fun configure(holder: Holder) {
                         holder.condition.modifiers()
                     }
                     """.trimIndent()
@@ -1038,67 +679,17 @@ class ExecutableConditionDetectorTest {
                     import com.highcapable.kavaref.condition.base.ExecutableCondition;
 
                     public class JavaCaller {
-                        public ExecutableCondition nextCondition() { throw new IllegalStateException("effect"); }
-                        public Object nextType() { throw new IllegalStateException("effect"); }
-                        public void configure(ExecutableCondition condition) {
-                            condition.annotatedReturnType(nextType());
-                            nextCondition().getAnnotatedReturnType().add(nextType());
+                        public ExecutableCondition condition;
+                        public void configure(JavaCaller holder) {
+                            holder.condition.modifiers();
                         }
                     }
                     """.trimIndent()
                 )
             )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
+            .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
-            .expectErrorCount(4)
-            .expectWarningCount(1)
+            .expectWarningCount(2)
             .expectFixDiffs("")
-    }
-
-    @Test
-    fun javaUnsupportedGetterCallIsReportedAndFixed() {
-        lint()
-            .allowMissingSdk()
-            .files(
-                CONDITION_STUBS,
-                METHOD_CONDITION_STUB,
-                java(
-                    """
-                    package test.pkg;
-
-                    import com.highcapable.kavaref.condition.MethodCondition;
-
-                    public class JavaCaller {
-                        public void configure(MethodCondition condition) {
-                            condition.getAnnotatedReturnType().add(Deprecated.class);
-                            condition.name("target");
-                        }
-                    }
-                    """.trimIndent()
-                )
-            )
-            .issues(
-                ExecutableConditionDetector.UNSUPPORTED_EXECUTABLE_CONDITION_ISSUE,
-                ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE
-            )
-            .run()
-            .expect(
-                """
-                src/test/pkg/JavaCaller.java:7: Error: getAnnotatedReturnType is not supported on Android [UnsupportedExecutableCondition]
-                        condition.getAnnotatedReturnType().add(Deprecated.class);
-                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                1 errors, 0 warnings
-                """.trimIndent()
-            )
-            .expectFixDiffs(
-                """
-                Fix for src/test/pkg/JavaCaller.java line 7: Delete Call Expression:
-                @@ -7 +6,0 @@
-                -        condition.getAnnotatedReturnType().add(Deprecated.class);
-                """.trimIndent()
-            )
     }
 }

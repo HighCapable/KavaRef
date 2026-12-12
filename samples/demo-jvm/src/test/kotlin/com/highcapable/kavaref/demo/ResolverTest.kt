@@ -50,6 +50,29 @@ class ResolverTest {
     }
 
     @Test
+    fun instanceScopeBindsPrivateMembersWithoutMakingThemAccessibleDuringLookup() {
+        val target = HandlerFixtures.Target("bound")
+        val other = HandlerFixtures.Target("other")
+        val scope = target.asResolver()
+
+        val method = scope.method().name("greet").build().single()
+        val field = scope.field { name = "value" }.single()
+        val constructor = HandlerFixtures.Target::class.resolve().constructor { emptyParameters() }.single()
+
+        assertThrows(IllegalAccessException::class.java) { method.self.invoke(target, "hi ") }
+        assertThrows(IllegalAccessException::class.java) { field.self.get(target) }
+        assertThrows(IllegalAccessException::class.java) { constructor.self.newInstance() }
+        assertThrows(IllegalStateException::class.java) { method.of(other) }
+        assertThrows(IllegalStateException::class.java) { field.of(other) }
+        assertEquals("hi bound", method.invoke<String>("hi "))
+        field.set("updated")
+        assertEquals("updated", field.get<String>())
+        assertEquals("value", other.asResolver().firstField { name = "value" }.get<String>())
+        val created = constructor.create()
+        assertEquals("hi created", created.asResolver().firstMethod { name = "greet" }.invoke<String>("hi "))
+    }
+
+    @Test
     fun makeAccessibleSucceedsRepeatedly() {
         val method = resolver.firstMethod { name = "privateValue" }.of(ResolverFixtures())
         assertTrue(method.self.makeAccessible { error("Unexpected access failure: $it") })

@@ -24,14 +24,14 @@
 package com.highcapable.kavaref.runtime
 
 import android.util.Log
-import com.highcapable.kavaref.android.generated.KavaRefProperties
+import com.highcapable.kavaref.android.generated.AndroidProperties
 
 /**
  * Default logger implementation for `KavaRef`.
  */
 internal class DefaultLogger : KavaRefRuntime.Logger {
 
-    override val tag = KavaRefProperties.PROJECT_NAME
+    override val tag = AndroidProperties.PROJECT_NAME
 
     override fun debug(msg: Any?, throwable: Throwable?) {
         Log.d(tag, msg.toString(), throwable)

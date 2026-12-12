@@ -167,6 +167,33 @@ class SuperclassInstrumentedTest {
     }
 
     @Test
+    fun lookupStopsAtTheFirstMatchingLayerAfterADeclaredMiss() {
+        val methodLookups = mutableListOf<Class<*>>()
+        val fieldLookups = mutableListOf<Class<*>>()
+        val scope = SuperclassFixtures.Child::class.resolve().processor(object : MemberProcessor.Resolver() {
+            override fun <T : Any> getDeclaredMethods(declaringClass: Class<T>) =
+                super.getDeclaredMethods(declaringClass).also { methodLookups += declaringClass }
+
+            override fun <T : Any> getDeclaredFields(declaringClass: Class<T>) =
+                super.getDeclaredFields(declaringClass).also { fieldLookups += declaringClass }
+        })
+
+        val methods = scope.method {
+            name { it == "parentValue" || it == "onlyInParent" }
+            superclass(interfaces = true)
+        }
+        val fields = scope.field {
+            name { it == "parentField" || it == "BASE_CONSTANT" }
+            superclass(interfaces = true)
+        }
+
+        assertEquals(listOf(SuperclassFixtures.Child::class.java, SuperclassFixtures.Parent::class.java), methodLookups)
+        assertEquals(listOf(SuperclassFixtures.Child::class.java, SuperclassFixtures.Parent::class.java), fieldLookups)
+        assertEquals(listOf("onlyInParent", "parentValue"), methods.map { it.self.name }.sorted())
+        assertEquals(listOf("parentField"), fields.map { it.self.name })
+    }
+
+    @Test
     fun configuredInterfaceSearchKeepsClassAndInterfaceOrderWithALocalFilter() {
         val configuration = SuperclassFixtures.Child::class.java.createConfiguration(
             superclass = MemberCondition.Configuration.Superclass.INCLUDE_INTERFACES

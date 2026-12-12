@@ -13,3 +13,7 @@ kotlin {
         }
     }
 }
+
+dependencies {
+    compileOnly(libs.androidx.annotation)
+}

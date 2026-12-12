@@ -22,6 +22,7 @@
 package com.highcapable.kavaref.demo.android
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.extension.isAbstract
@@ -63,6 +64,28 @@ class ModifiersConditionInstrumentedTest {
     fun volatileDoesNotMatchBridgeMethods() {
         val resolver = ModifiersConditionFixtures.Sub::class.resolve()
         assertEquals(0, resolver.optional(silent = true).method { modifiers(Modifiers.VOLATILE) }.size)
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 24)
+    fun defaultMethodConditionsDistinguishPlatformInterfaceMethods() {
+        val comparator = Comparator::class.resolve()
+
+        assertEquals(listOf("reversed"), comparator.method { name = "reversed"; isDefault = true }.map { it.self.name })
+        assertEquals(listOf("compare"), comparator.method { name = "compare"; isDefaultNot = true }.map { it.self.name })
+        assertTrue(comparator.optional(silent = true).method { name = "reversed"; isDefault = false }.isEmpty())
+        assertTrue(comparator.optional(silent = true).method { name = "reversed"; isDefaultNot = true }.isEmpty())
+    }
+
+    @Test
+    @SdkSuppress(maxSdkVersion = 23)
+    fun defaultMethodConditionsReadFalseBelowApi24() {
+        val comparator = Comparator::class.resolve()
+
+        assertEquals(listOf("compare"), comparator.method { name = "compare"; isDefault = false }.map { it.self.name })
+        assertEquals(listOf("compare"), comparator.method { name = "compare"; isDefaultNot = true }.map { it.self.name })
+        assertTrue(comparator.optional(silent = true).method { name = "compare"; isDefault = true }.isEmpty())
+        assertTrue(comparator.optional(silent = true).method { name = "compare"; isDefaultNot = false }.isEmpty())
     }
 
     @Test

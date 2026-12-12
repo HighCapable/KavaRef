@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.CommonExtension
+import com.highcapable.gropify.plugin.extension.accessors.generated.KavaRefPropertiesAccessors
 import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
@@ -16,6 +17,8 @@ plugins {
     alias(libs.plugins.kotlin.dokka) apply false
     alias(libs.plugins.maven.publish) apply false
 }
+
+val gropify by lazy { extensions.getByType<KavaRefPropertiesAccessors>() }
 
 val androidApplicationPluginId = libs.plugins.android.application.get().pluginId
 val androidLibraryPluginId = libs.plugins.android.library.get().pluginId
@@ -55,8 +58,26 @@ allprojects {
     }
 
     tasks.withType<KotlinJvmCompile>().configureEach {
+        val compilerModuleName = when (project.name) {
+            Libraries.KAVAREF_CORE -> gropify.project.kavaref.core.compiler.moduleName
+            Libraries.KAVAREF_EXTENSION -> gropify.project.kavaref.extension.compiler.moduleName
+            Libraries.KAVAREF_JVM -> gropify.project.kavaref.jvm.compiler.moduleName
+            Libraries.KAVAREF_ANDROID -> gropify.project.kavaref.android.compiler.moduleName
+            Libraries.KAVAREF_RUNTIME_STUB -> gropify.project.kavaref.runtime.stub.compiler.moduleName
+            else -> null
+        }
+        val isMainCompilation = name == "compileKotlin" || name == "compileDebugKotlin" || name == "compileReleaseKotlin"
+
         compilerOptions {
             configureKotlinJvm()
+            if (compilerModuleName != null && isMainCompilation) moduleName.set(compilerModuleName)
+            if (project.name in listOf(
+                    Libraries.KAVAREF_CORE,
+                    Libraries.KAVAREF_ANDROID,
+                    Libraries.KAVAREF_JVM,
+                    Libraries.KAVAREF_RUNTIME_STUB
+                )
+            ) optIn.add(gropify.project.kavaref.core.optIn.internalApi)
         }
     }
 }
@@ -93,6 +114,12 @@ libraryProjects {
             }
             pluginsConfiguration.withType<DokkaHtmlPluginParameters>().configureEach {
                 footerMessage.set("KavaRef | Apache-2.0 License | Copyright (C) 2019 HighCapable")
+            }
+            // Dokka does not apply `RestrictTo`, so exclude files with restricted top-level declarations.
+            dokkaSourceSets.configureEach {
+                suppressedFiles.from(sourceRoots.asFileTree.filter { file ->
+                    file.useLines { lines -> lines.any { it.startsWith("@RestrictTo(") } }
+                })
             }
         }
 
@@ -161,6 +188,7 @@ object Libraries {
     const val KAVAREF_ANDROID = "kavaref-android"
     const val KAVAREF_JVM = "kavaref-jvm"
     const val KAVAREF_EXTENSION = "kavaref-extension"
+    const val KAVAREF_RUNTIME_STUB = "kavaref-runtime-stub"
 
     val entries = listOf(
         KAVAREF_BOM,

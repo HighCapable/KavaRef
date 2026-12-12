@@ -32,6 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.ref.WeakReference
@@ -80,6 +81,7 @@ class CreateInstanceInstrumentedTest {
 
     @Test
     fun createInstanceReleasesClassLoader() {
+        assumeTrue("Native reflection must allow class loader collection.", nativeLoaderReference(withArgument = false).isCollected())
         fun createInIsolatedLoader(): WeakReference<ClassLoader> {
             val loader = isolatedLoader()
             loader.loadClass(CreateInstanceFixtures.LeakTarget::class.java.name).createInstance()
@@ -90,6 +92,7 @@ class CreateInstanceInstrumentedTest {
 
     @Test
     fun createInstanceReleasesClassLoaderOfArguments() {
+        assumeTrue("Native reflection must allow class loader collection.", nativeLoaderReference(withArgument = true).isCollected())
         fun createInIsolatedLoader(): WeakReference<ClassLoader> {
             val loader = isolatedLoader()
             val argument = loader.loadClass(CreateInstanceFixtures.LeakArgument::class.java.name).createInstance()
@@ -97,6 +100,18 @@ class CreateInstanceInstrumentedTest {
             return WeakReference(loader)
         }
         assertTrue(createInIsolatedLoader().isCollected())
+    }
+
+    private fun nativeLoaderReference(withArgument: Boolean): WeakReference<ClassLoader> {
+        val loader = isolatedLoader()
+        if (withArgument) {
+            val argumentClass = loader.loadClass(CreateInstanceFixtures.LeakArgument::class.java.name)
+            val argument = argumentClass.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+            loader.loadClass(CreateInstanceFixtures.LeakTargetWithArgument::class.java.name)
+                .getDeclaredConstructor(argumentClass).apply { isAccessible = true }.newInstance(argument)
+        } else loader.loadClass(CreateInstanceFixtures.LeakTarget::class.java.name)
+            .getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+        return WeakReference(loader)
     }
 
     private fun isolatedLoader(): ClassLoader {

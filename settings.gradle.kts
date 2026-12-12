@@ -32,6 +32,9 @@ gropify {
         common {
             isEnabled = false
         }
+        buildscript {
+            isEnabled = true
+        }
     }
 
     projects(":samples") {
@@ -39,7 +42,6 @@ gropify {
             isEnabled = false
         }
     }
-
     projects(
         ":samples:demo-android",
         ":samples:demo-jvm"
@@ -55,12 +57,25 @@ gropify {
         }
     }
 
+    projects(":kavaref-android") {
+        sourceCode {
+            className = "Android"
+        }
+    }
+    projects(":kavaref-jvm") {
+        sourceCode {
+            className = "JVM"
+        }
+    }
+    projects(":kavaref-runtime-stub") {
+        sourceCode {
+            className = "Stub"
+        }
+    }
+
     projects(
         ":kavaref-core",
-        ":kavaref-runtime-stub",
-        ":kavaref-android",
         ":kavaref-android-lint",
-        ":kavaref-jvm",
     ) {
         sourceCode {
             className = rootProject.name

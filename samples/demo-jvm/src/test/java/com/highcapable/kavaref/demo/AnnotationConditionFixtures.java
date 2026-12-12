@@ -96,4 +96,22 @@ public class AnnotationConditionFixtures {
 
     public void typeAnnotatedExceptions() throws @FirstType Exception {
     }
+
+    public static class TypeAnnotatedConstructors {
+
+        @FirstType
+        @SecondType
+        public TypeAnnotatedConstructors() {
+        }
+
+        public TypeAnnotatedConstructors(@FirstType String first, int middle, @SecondType String last)
+                throws @FirstType Exception, @SecondType IllegalStateException {
+        }
+
+        public class Inner {
+
+            public Inner(@FirstType @SecondType TypeAnnotatedConstructors TypeAnnotatedConstructors.this) {
+            }
+        }
+    }
 }

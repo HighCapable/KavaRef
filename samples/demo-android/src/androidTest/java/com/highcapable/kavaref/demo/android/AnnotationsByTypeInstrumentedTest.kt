@@ -229,5 +229,4 @@ class AnnotationsByTypeInstrumentedTest {
         assertTrue(resolver.optional(silent = true).method { annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }.isEmpty())
         assertTrue(resolver.optional(silent = true).constructor { annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }.isEmpty())
     }
-
 }

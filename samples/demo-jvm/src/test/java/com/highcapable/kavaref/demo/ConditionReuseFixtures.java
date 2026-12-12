@@ -21,8 +21,20 @@
  */
 package com.highcapable.kavaref.demo;
 
+import com.highcapable.kavaref.condition.FieldCondition;
+import com.highcapable.kavaref.condition.base.MemberCondition;
+
 @SuppressWarnings("ALL")
 public class ConditionReuseFixtures {
+
+    public static class JavaConditions {
+
+        public static FieldCondition<ResolverFixtures> copiedNumberCondition(MemberCondition.Configuration<ResolverFixtures> configuration) {
+            FieldCondition<ResolverFixtures> condition = new FieldCondition<ResolverFixtures>().name("number");
+            condition.build(configuration);
+            return condition.copy();
+        }
+    }
 
     public static String staticValue() {
         return "static";

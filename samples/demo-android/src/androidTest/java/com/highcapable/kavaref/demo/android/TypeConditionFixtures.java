@@ -23,7 +23,7 @@ package com.highcapable.kavaref.demo.android;
 
 import java.util.List;
 
-@SuppressWarnings("unused")
+@SuppressWarnings("ALL")
 public class TypeConditionFixtures {
 
     public void plain(String value) {
@@ -69,5 +69,24 @@ public class TypeConditionFixtures {
 
     public int[][] primitiveArrays(int[][] values) {
         return values;
+    }
+
+    public static class ExecutableTarget {
+
+        public ExecutableTarget() {
+        }
+
+        @AnnotationConditionFixtures.First
+        public <T extends Number, E extends Exception> ExecutableTarget(
+                List<? super T> numbers, @AnnotationConditionFixtures.Second String... values) throws E, IllegalStateException {
+        }
+
+        @AnnotationConditionFixtures.First
+        public <T extends Number, E extends Exception> void genericVarargs(
+                List<? super T> numbers, @AnnotationConditionFixtures.Second String... values) throws E, IllegalStateException {
+        }
+
+        public void plain() {
+        }
     }
 }

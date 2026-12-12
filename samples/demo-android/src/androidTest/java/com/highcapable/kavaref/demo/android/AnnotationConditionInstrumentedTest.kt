@@ -22,11 +22,13 @@
 package com.highcapable.kavaref.demo.android
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.MethodCondition
 import com.highcapable.kavaref.condition.type.VagueType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -146,6 +148,47 @@ class AnnotationConditionInstrumentedTest {
         fun find(vararg annotations: Set<Any>) = names { name = "annotatedParameters"; parameterAnnotationsNot(*annotations) }.size
         assertEquals(1, find(setOf(AnnotationConditionFixtures.First::class), setOf(AnnotationConditionFixtures.Second::class)))
         assertEquals(0, find(setOf(AnnotationConditionFixtures.First::class, AnnotationConditionFixtures.Second::class), setOf(AnnotationConditionFixtures.Second::class)))
+    }
+
+    @Test
+    @SdkSuppress(maxSdkVersion = 23)
+    fun typedAnnotationReadsReportApi24RequirementWithoutCallingPredicates() {
+        val target = AnnotationsByTypeFixtures::class.resolve()
+        var calls = 0
+        val predicate: (List<Annotation>) -> Boolean = { calls++; true }
+
+        val fieldFailure = assertThrows(NoSuchFieldException::class.java) {
+            target.field { name = "repeated"; annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }
+        }
+        val methodFailure = assertThrows(NoSuchMethodException::class.java) {
+            target.method { name = "repeated"; annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }
+        }
+        val constructorFailure = assertThrows(NoSuchMethodException::class.java) {
+            target.constructor { emptyParameters(); annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }
+        }
+
+        listOf(fieldFailure, methodFailure, constructorFailure).forEach { failure ->
+            val message = failure.message.orEmpty()
+            assertTrue(message, message.contains("java.lang.IllegalStateException: getDeclaredAnnotationsByType requires Android API 24 or later."))
+        }
+        assertTrue(target.optional(silent = true).field { name = "repeated"; annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }.isEmpty())
+        assertTrue(target.optional(silent = true).method { name = "repeated"; annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }.isEmpty())
+        assertTrue(target.optional(silent = true).constructor { emptyParameters(); annotations(AnnotationsByTypeFixtures.Mark::class, predicate) }.isEmpty())
+        assertEquals(0, calls)
+    }
+
+    @Test
+    @SdkSuppress(maxSdkVersion = 23)
+    fun rawRepeatableAnnotationReadsKeepContainersBelowApi24() {
+        val target = AnnotationsByTypeFixtures::class.resolve()
+        val predicate: (List<Annotation>) -> Boolean = { values ->
+            val container = values.singleOrNull() as? AnnotationsByTypeFixtures.Marks
+            container?.value?.map { it.value } == listOf(10, 20)
+        }
+
+        assertEquals(listOf("repeated"), target.field { annotations(predicate) }.map { it.self.name })
+        assertEquals(listOf("repeated"), target.method { annotations(predicate) }.map { it.self.name })
+        assertEquals(listOf(0), target.constructor { annotations(predicate) }.map { it.self.parameterTypes.size })
     }
 
     @Test

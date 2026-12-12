@@ -24,9 +24,6 @@ package com.highcapable.kavaref.demo;
 import java.io.Serializable;
 import java.util.List;
 
-/**
- * Generic signatures expose owners, ordered bounds, declaration identities, wildcards, and arrays.
- */
 @SuppressWarnings("ALL")
 public class TypeMatcherFixtures<
         T,
@@ -80,27 +77,15 @@ public class TypeMatcherFixtures<
         return value;
     }
 
-    /**
-     * An independent declaration supplies a same-named type variable.
-     */
     public static class OtherVariables<T> {
 
         public T value;
     }
 
-    /**
-     * Non-static members retain each enclosing generic argument.
-     */
     public static class Outer<A> {
 
-        /**
-         * An inner type has its own argument and a parameterized owner.
-         */
         public class Inner<B> {
 
-            /**
-             * A leaf retains both levels of enclosing owners.
-             */
             public class Leaf<C> {
             }
         }

@@ -23,7 +23,7 @@
 
 package com.highcapable.kavaref.runtime
 
-import com.highcapable.kavaref.generated.KavaRefProperties
+import com.highcapable.kavaref.generated.JVMProperties
 
 /**
  * Default logger implementation for `KavaRef`.
@@ -32,7 +32,7 @@ import com.highcapable.kavaref.generated.KavaRefProperties
  */
 internal class DefaultLogger : KavaRefRuntime.Logger {
 
-    override val tag = KavaRefProperties.PROJECT_NAME
+    override val tag = JVMProperties.PROJECT_NAME
 
     override fun debug(msg: Any?, throwable: Throwable?) = print(KavaRefRuntime.LogLevel.DEBUG, msg, throwable)
     override fun info(msg: Any?, throwable: Throwable?) = print(KavaRefRuntime.LogLevel.INFO, msg, throwable)

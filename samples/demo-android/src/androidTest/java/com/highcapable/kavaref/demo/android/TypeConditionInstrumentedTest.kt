@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.MethodCondition
+import com.highcapable.kavaref.condition.base.ExecutableCondition
 import com.highcapable.kavaref.condition.matcher.WildcardTypeMatcher
 import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.condition.matcher.extension.parameterizedBy
@@ -33,6 +34,7 @@ import com.highcapable.kavaref.condition.type.VagueType
 import com.highcapable.kavaref.extension.ArrayClass
 import com.highcapable.kavaref.extension.ClassLoaderProvider
 import com.highcapable.kavaref.extension.toClass
+import com.highcapable.kavaref.extension.toClassOrNull
 import dalvik.system.PathClassLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -168,6 +170,66 @@ class TypeConditionInstrumentedTest {
     }
 
     @Test
+    fun executableConditionsReadGenericVarargsMethodsAndConstructors() {
+        val target = TypeConditionFixtures.ExecutableTarget::class.resolve()
+        val condition: ExecutableCondition<*, *, *>.() -> Unit = {
+            parameters(List::class, Array<String>::class)
+            parameters { it == listOf(List::class.java, Array<String>::class.java) }
+            parameterCount = 2
+            parameterCount { it == 2 }
+            typeParameters { variables ->
+                variables.map { it.name } == listOf("T", "E") &&
+                    variables.map { it.bounds.singleOrNull() } == listOf(Number::class.java, Exception::class.java)
+            }
+            genericParameters { types ->
+                val list = types.firstOrNull() as? ParameterizedType
+                val argument = list?.actualTypeArguments?.singleOrNull() as? WildcardType
+                val variable = argument?.lowerBounds?.singleOrNull() as? TypeVariable<*>
+                types.size == 2 && list?.rawType == List::class.java && variable?.name == "T" &&
+                    variable.bounds.singleOrNull() == Number::class.java && types[1].toClassOrNull() == Array<String>::class.java
+            }
+            exceptionTypes(Exception::class, IllegalStateException::class)
+            exceptionTypes { it == listOf(Exception::class.java, IllegalStateException::class.java) }
+            genericExceptionTypes { types ->
+                val variable = types.firstOrNull() as? TypeVariable<*>
+                types.size == 2 && variable?.name == "E" && variable.bounds.singleOrNull() == Exception::class.java &&
+                    types[1] == IllegalStateException::class.java
+            }
+            isVarArgs = true
+            annotations(AnnotationConditionFixtures.First::class)
+            parameterAnnotations(emptySet(), setOf(AnnotationConditionFixtures.Second::class))
+            parameterAnnotations { groups ->
+                groups.size == 2 && groups[0].isEmpty() && groups[1].singleOrNull() is AnnotationConditionFixtures.Second
+            }
+        }
+
+        val methods = target.method { condition() }
+        val constructors = target.constructor { condition() }
+
+        assertEquals(listOf("genericVarargs"), methods.map { it.self.name })
+        assertEquals(listOf(2), constructors.map { it.self.parameterTypes.size })
+    }
+
+    @Test
+    fun executableConditionsDistinguishEmptyNonVarargsMethodsAndConstructors() {
+        val target = TypeConditionFixtures.ExecutableTarget::class.resolve()
+        val condition: ExecutableCondition<*, *, *>.() -> Unit = {
+            parameterCount = 0
+            parameterCount { it == 0 }
+            parameters { it.isEmpty() }
+            genericParameters { it.isEmpty() }
+            emptyTypeParameters()
+            emptyExceptionTypes()
+            emptyGenericExceptionTypes()
+            isVarArgsNot = true
+            parameterAnnotations { it.isEmpty() }
+        }
+
+        assertEquals(listOf("plain"), target.method { condition() }.map { it.self.name })
+        assertEquals(listOf(0), target.constructor { condition() }.map { it.self.parameterTypes.size })
+    }
+
+    @Test
     fun wildcardMatcherWithDefaultBoundsMatchesUnboundedWildcard() {
         assertEquals(listOf("unbounded"), wildcardMethods(WildcardTypeMatcher()))
         assertEquals(listOf("unbounded"), wildcardMethods(WildcardTypeMatcher(upperBounds = listOf(Any::class.toTypeMatcher()))))
@@ -230,7 +292,7 @@ class TypeConditionInstrumentedTest {
     @Test
     fun explicitExtensionLoaderDoesNotFallBack() {
         val previous = ClassLoaderProvider.classLoader
-        val loader = object : ClassLoader(null) {
+        val loader = object : ClassLoader() {
             override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
         }
         try {
@@ -267,7 +329,7 @@ class TypeConditionInstrumentedTest {
         val previous = ClassLoaderProvider.classLoader
         val typeName = MethodCondition::class.java.name
         try {
-            ClassLoaderProvider.classLoader = object : ClassLoader(null) {
+            ClassLoaderProvider.classLoader = object : ClassLoader() {
                 override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
             }
             assertEquals(listOf("equals"), Any::class.resolve().method {
@@ -284,7 +346,7 @@ class TypeConditionInstrumentedTest {
         val typeName = MethodCondition::class.java.name
         try {
             listOf(LinkageError("broken type"), SecurityException("blocked type")).forEach { failure ->
-                ClassLoaderProvider.classLoader = object : ClassLoader(null) {
+                ClassLoaderProvider.classLoader = object : ClassLoader() {
                     override fun loadClass(name: String, resolve: Boolean): Class<*> = throw failure
                 }
                 listOf(typeName, "[L$typeName;", "[[L$typeName;").forEach { conditionType ->
@@ -327,7 +389,7 @@ class TypeConditionInstrumentedTest {
             assertEquals(listOf("primitiveArrays"), resolver.method {
                 name = "primitiveArrays"; parameters("[[I"); returnType("[[I")
             }.map { it.self.name })
-            ClassLoaderProvider.classLoader = object : ClassLoader(null) {
+            ClassLoaderProvider.classLoader = object : ClassLoader() {
                 override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
             }
             assertEquals(listOf("equals"), Any::class.resolve().method {

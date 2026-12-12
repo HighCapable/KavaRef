@@ -32,6 +32,10 @@ public class HandlerFixtures {
 
         private String value = "value";
 
+        private Target() {
+            name = "created";
+        }
+
         public Target(String name) {
             this.name = name;
         }

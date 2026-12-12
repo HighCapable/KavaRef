@@ -35,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.lang.reflect.Constructor
 
 /**
  * Resolvers support receiver binding, private member access, typed operations, and array instances.
@@ -49,6 +50,36 @@ class ResolverInstrumentedTest {
         val clazz: Any = ResolverFixtures::class.java
         assertEquals("ResolverFixtures", clazz.asResolver().firstMethod { name = "getSimpleName"; emptyParameters() }.invoke())
         assertEquals("KavaRef", File("KavaRef").asResolver().firstMethod { name = "getName"; emptyParameters() }.invoke())
+    }
+
+    @Test
+    fun instanceScopeBindsPrivateMembersWithoutMakingThemAccessibleDuringLookup() {
+        val target = HandlerFixtures.Target("bound")
+        val other = HandlerFixtures.Target("other")
+        val scope = target.asResolver()
+        fun nativeConstruction(constructor: Constructor<HandlerFixtures.Target>) = runCatching { constructor.newInstance() }
+        val nativeResult = nativeConstruction(HandlerFixtures.Target::class.java.getDeclaredConstructor())
+
+        val method = scope.method().name("greet").build().single()
+        val field = scope.field { name = "value" }.single()
+        val constructor = HandlerFixtures.Target::class.resolve().constructor { emptyParameters() }.single()
+
+        assertThrows(IllegalAccessException::class.java) { method.self.invoke(target, "hi ") }
+        assertThrows(IllegalAccessException::class.java) { field.self.get(target) }
+        val lookupResult = nativeConstruction(constructor.self)
+        assertEquals(nativeResult.exceptionOrNull()?.javaClass, lookupResult.exceptionOrNull()?.javaClass)
+        if (nativeResult.isSuccess) {
+            assertEquals("hi created", nativeResult.getOrThrow().asResolver().firstMethod { name = "greet" }.invoke<String>("hi "))
+            assertEquals("hi created", lookupResult.getOrThrow().asResolver().firstMethod { name = "greet" }.invoke<String>("hi "))
+        }
+        assertThrows(IllegalStateException::class.java) { method.of(other) }
+        assertThrows(IllegalStateException::class.java) { field.of(other) }
+        assertEquals("hi bound", method.invoke<String>("hi "))
+        field.set("updated")
+        assertEquals("updated", field.get<String>())
+        assertEquals("value", other.asResolver().firstField { name = "value" }.get<String>())
+        val created = constructor.create()
+        assertEquals("hi created", created.asResolver().firstMethod { name = "greet" }.invoke<String>("hi "))
     }
 
     @Test

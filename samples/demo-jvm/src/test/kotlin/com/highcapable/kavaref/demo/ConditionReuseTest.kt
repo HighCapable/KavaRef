@@ -22,14 +22,22 @@
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
+import com.highcapable.kavaref.condition.ConstructorCondition
+import com.highcapable.kavaref.condition.FieldCondition
 import com.highcapable.kavaref.condition.MethodCondition
+import com.highcapable.kavaref.condition.base.MemberCondition
 import com.highcapable.kavaref.condition.extension.mergeWith
 import com.highcapable.kavaref.condition.type.Modifiers
+import com.highcapable.kavaref.resolver.processor.MemberProcessor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.lang.reflect.Constructor
+import java.lang.reflect.Field
+import java.lang.reflect.Method
 
 /**
- * Copied and merged conditions retain their member filters.
+ * Conditions preserve filters, observe shared configuration changes and bind configuration only once.
  */
 class ConditionReuseTest {
 
@@ -39,6 +47,125 @@ class ConditionReuseTest {
     private fun staticOnly() = MethodCondition<ConditionReuseFixtures>().modifiers { Modifiers.STATIC in it }
 
     private fun throwingOnly() = MethodCondition<ConditionReuseFixtures>().emptyExceptionTypesNot()
+
+    @Test
+    fun conditionsObserveOptionalEnabledAfterCreation() {
+        val scope = ResolverFixtures::class.resolve()
+        val method = scope.method().name("missing")
+        val field = scope.field().name("missing")
+        val constructor = scope.constructor().parameters(String::class)
+        assertThrows(NoSuchMethodException::class.java) { method.build() }
+        assertThrows(NoSuchFieldException::class.java) { field.build() }
+        assertThrows(NoSuchMethodException::class.java) { constructor.build() }
+
+        scope.optional(silent = true)
+
+        assertEquals(0, method.build().size)
+        assertEquals(0, field.build().size)
+        assertEquals(0, constructor.build().size)
+    }
+
+    @Test
+    fun conditionsObserveProcessorReplacedAfterCreation() {
+        val scope = ResolverFixtures::class.resolve().optional(silent = true).processor(object : MemberProcessor.Resolver() {
+            override fun <T : Any> getDeclaredMethods(declaringClass: Class<T>) = emptyList<Method>()
+
+            override fun <T : Any> getDeclaredFields(declaringClass: Class<T>) = emptyList<Field>()
+
+            override fun <T : Any> getDeclaredConstructors(declaringClass: Class<T>) = emptyList<Constructor<T>>()
+        })
+        val method = scope.method().name("staticValue")
+        val field = scope.field().name("number")
+        val constructor = scope.constructor().emptyParameters()
+        assertEquals(0, method.build().size)
+        assertEquals(0, field.build().size)
+        assertEquals(0, constructor.build().size)
+
+        scope.processor(MemberProcessor.Resolver())
+
+        assertEquals("static", method.build().single().invoke<String>())
+        val target = constructor.build().single().create()
+        assertEquals(1, field.build().single().of(target).get<Int>())
+    }
+
+    @Test
+    fun globalProcessorIsReadAtExecutionUnlessExplicitlyConfigured() {
+        fun source(name: String) = object : MemberProcessor.Resolver() {
+            override fun <T : Any> getDeclaredMethods(declaringClass: Class<T>) =
+                super.getDeclaredMethods(declaringClass).filter { it.name == name }
+        }
+        val previous = MemberProcessor.globalResolver
+        val staticSource = source("staticValue")
+        val instanceSource = source("instanceValue")
+        try {
+            MemberProcessor.globalResolver = staticSource
+            val scopeCondition = ConditionReuseFixtures::class.resolve().method()
+            val configuration = MemberCondition.Configuration(ConditionReuseFixtures::class.java)
+            val standalone = MethodCondition<ConditionReuseFixtures>()
+            val explicit = ConditionReuseFixtures::class.resolve().processor(staticSource).method()
+
+            MemberProcessor.globalResolver = instanceSource
+
+            assertEquals(listOf("instanceValue"), scopeCondition.build().map { it.self.name })
+            assertEquals(listOf("instanceValue"), standalone.build(configuration).map { it.self.name })
+            assertEquals(listOf("staticValue"), explicit.build().map { it.self.name })
+
+            MemberProcessor.globalResolver = staticSource
+
+            assertEquals(listOf("staticValue"), scopeCondition.build().map { it.self.name })
+            assertEquals(listOf("staticValue"), standalone.build().map { it.self.name })
+        } finally {
+            MemberProcessor.globalResolver = previous
+        }
+    }
+
+    @Test
+    fun configurationCannotBeReboundButCopyCanUseAnotherInstance() {
+        val first = ResolverFixtures().apply { number = 7 }
+        val second = ResolverFixtures().apply { number = 19 }
+        val firstConfiguration = MemberCondition.Configuration(ResolverFixtures::class.java, memberInstance = first)
+        val secondConfiguration = MemberCondition.Configuration(ResolverFixtures::class.java, memberInstance = second)
+        val condition = FieldCondition<ResolverFixtures>().name("number")
+        val original = condition.build(firstConfiguration).single()
+
+        assertThrows(IllegalStateException::class.java) { condition.build(secondConfiguration) }
+        val copied = condition.copy().build(secondConfiguration).single()
+        copied.set(23)
+
+        assertEquals(7, original.get<Int>())
+        assertEquals(7, condition.build().single().get<Int>())
+        assertEquals(23, second.number)
+    }
+
+    @Test
+    fun constructorCopyAndMergeKeepIndependentParameterFilters() {
+        val scope = HandlerFixtures.Target::class.resolve()
+        val original = ConstructorCondition<HandlerFixtures.Target>().parameters { it == listOf(String::class.java) }
+        val copy = original.copy()
+        copy mergeWith ConstructorCondition<HandlerFixtures.Target>().parameters { it.isEmpty() }
+
+        val created = scope.constructor(copy).single().create()
+        val named = scope.constructor(original).single().create("named")
+
+        assertEquals("hi created", scope.firstMethod { name = "greet" }.of(created).invoke<String>("hi "))
+        assertEquals("hi named", scope.firstMethod { name = "greet" }.of(named).invoke<String>("hi "))
+    }
+
+    @Test
+    fun javaCopyOfBoundConditionCanResolveAnotherInstance() {
+        val first = ResolverFixtures().apply { number = 7 }
+        val second = ResolverFixtures().apply { number = 19 }
+        val configuration = MemberCondition.Configuration(ResolverFixtures::class.java, memberInstance = first)
+        val copy = ConditionReuseFixtures.JavaConditions.copiedNumberCondition(configuration)
+        val secondConfiguration = MemberCondition.Configuration(ResolverFixtures::class.java, memberInstance = second)
+
+        val field = copy.build(secondConfiguration).single()
+        assertEquals(19, field.get<Int>())
+        field.set(23)
+
+        assertEquals(7, first.number)
+        assertEquals(23, second.number)
+    }
 
     @Test
     fun copyKeepsConditions() {

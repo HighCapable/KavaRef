@@ -24,6 +24,7 @@
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
+import com.highcapable.kavaref.condition.ConstructorCondition
 import com.highcapable.kavaref.condition.MethodCondition
 import com.highcapable.kavaref.condition.type.VagueType
 import org.junit.Assert.assertEquals
@@ -195,6 +196,77 @@ class AnnotationConditionTest {
     fun annotatedReceiverTypeDoesNotMatchExecutablesWithoutReceiver() {
         assertEquals(emptyList<String>(), names { annotatedReceiverType(AnnotationConditionFixtures.First::class) })
         assertTrue("staticValue" in names { annotatedReceiverTypeNot(AnnotationConditionFixtures.First::class) })
+    }
+
+    @Test
+    fun constructorReturnTypeMatchesExactAnnotationsAndNot() {
+        val constructors = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve()
+        val first = AnnotationConditionFixtures.FirstType::class
+        val second = AnnotationConditionFixtures.SecondType::class
+
+        assertEquals(listOf(0), constructors.constructor { annotatedReturnType(second, first) }.map { it.self.parameterTypes.size })
+        assertEquals(listOf(3), constructors.constructor { annotatedReturnTypeNot(second, first) }.map { it.self.parameterTypes.size })
+        assertTrue(constructors.optional(silent = true).constructor { annotatedReturnType(first) }.isEmpty())
+    }
+
+    @Test
+    fun innerConstructorReceiverMatchesAnnotationsWhileStaticNestedConstructorsHaveNoReceiver() {
+        val inner = AnnotationConditionFixtures.TypeAnnotatedConstructors.Inner::class.resolve()
+        val nested = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve()
+        val first = AnnotationConditionFixtures.FirstType::class
+        val second = AnnotationConditionFixtures.SecondType::class
+
+        assertEquals(1, inner.constructor { annotatedReceiverType(second, first) }.size)
+        assertTrue(inner.optional(silent = true).constructor { annotatedReceiverType(first) }.isEmpty())
+        assertTrue(inner.optional(silent = true).constructor { annotatedReceiverTypeNot(second, first) }.isEmpty())
+        assertTrue(nested.optional(silent = true).constructor { annotatedReceiverType(first) }.isEmpty())
+        assertEquals(listOf(0, 3), nested.constructor { annotatedReceiverTypeNot(first) }.map { it.self.parameterTypes.size }.sorted())
+    }
+
+    @Test
+    fun constructorAnnotatedParametersKeepPositionsAndUnannotatedGroups() {
+        val constructors = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve()
+        val first = setOf<Any>(AnnotationConditionFixtures.FirstType::class)
+        val second = setOf<Any>(AnnotationConditionFixtures.SecondType::class)
+
+        assertEquals(listOf(3), constructors.constructor { annotatedParameterTypes(first, emptySet(), second) }.map { it.self.parameterTypes.size })
+        assertEquals(listOf(3), constructors.constructor { annotatedParameterTypes(first, setOf(VagueType), second) }.map { it.self.parameterTypes.size })
+        assertTrue(constructors.optional(silent = true).constructor { annotatedParameterTypes(second, emptySet(), first) }.isEmpty())
+        assertTrue(constructors.optional(silent = true).constructor { annotatedParameterTypes(first, second) }.isEmpty())
+        assertTrue(constructors.optional(silent = true).constructor { parameterCount = 3; annotatedParameterTypesNot(first, emptySet(), second) }.isEmpty())
+        assertEquals(listOf(3), constructors.constructor { parameterCount = 3; annotatedParameterTypesNot(second, emptySet(), first) }.map { it.self.parameterTypes.size })
+    }
+
+    @Test
+    fun constructorAnnotatedExceptionsMatchDeclarationOrderAndNot() {
+        val constructors = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve()
+        val first = setOf<Any>(AnnotationConditionFixtures.FirstType::class)
+        val second = setOf<Any>(AnnotationConditionFixtures.SecondType::class)
+
+        assertEquals(listOf(3), constructors.constructor { annotatedExceptionTypes(first, second) }.map { it.self.parameterTypes.size })
+        assertTrue(constructors.optional(silent = true).constructor { annotatedExceptionTypes(second, first) }.isEmpty())
+        assertTrue(constructors.optional(silent = true).constructor { annotatedExceptionTypes(first) }.isEmpty())
+        assertEquals(listOf(0), constructors.constructor { annotatedExceptionTypesNot(first, second) }.map { it.self.parameterTypes.size })
+    }
+
+    @Test
+    fun missingConstructorTypeAnnotationsThrowAndFailClosedWhenOptional() {
+        val missing = "com.example.MissingAnnotation"
+        val conditions = listOf<ConstructorCondition<AnnotationConditionFixtures.TypeAnnotatedConstructors>.() -> Unit>(
+            { annotatedReturnType(missing) },
+            { annotatedReturnTypeNot(missing) },
+            { annotatedReceiverType(missing) },
+            { annotatedReceiverTypeNot(missing) },
+            { annotatedParameterTypes(emptySet(), setOf(missing)) },
+            { annotatedParameterTypesNot(emptySet(), setOf(missing)) },
+            { annotatedExceptionTypes(emptySet(), setOf(missing)) },
+            { annotatedExceptionTypesNot(emptySet(), setOf(missing)) }
+        )
+
+        conditions.forEach { condition ->
+            assertThrows(ClassNotFoundException::class.java) { AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve().constructor(condition) }
+            assertTrue(AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve().optional(silent = true).constructor(condition).isEmpty())
+        }
     }
 
     @Test

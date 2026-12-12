@@ -36,6 +36,7 @@ import com.highcapable.kavaref.extension.typeRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.Serializable
@@ -117,6 +118,11 @@ class TypeMatcherInstrumentedTest {
 
     @Test
     fun nestedOwnerMatchersCheckEveryEnclosingLevel() {
+        val owner = (fieldType("nestedOwnerString") as ParameterizedType).ownerType as? ParameterizedType
+        assumeTrue(
+            "Native reflection must retain the intermediate generic owner.",
+            owner?.rawType == TypeMatcherFixtures.Outer.Inner::class.java
+        )
         val outer = TypeMatcherFixtures.Outer::class.parameterizedBy(String::class.toTypeMatcher())
         val inner = TypeMatcherFixtures.Outer.Inner::class.parameterizedBy(Int::class.javaObjectType.toTypeMatcher()).withOwner(outer)
         val matcher = TypeMatcherFixtures.Outer.Inner.Leaf::class.parameterizedBy(Double::class.javaObjectType.toTypeMatcher()).withOwner(inner)

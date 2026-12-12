@@ -10,7 +10,6 @@ version = gropify.project.kavaref.bom.version
 kotlin {
     sourceSets {
         main {
-            kotlin.srcDir("src/main/kotlin")
             kotlin.srcDir("src/share/kotlin")
         }
     }
@@ -19,4 +18,6 @@ kotlin {
 dependencies {
     compileOnly(projects.kavarefRuntimeStub)
     implementation(projects.kavarefExtension)
+
+    implementation(libs.androidx.annotation)
 }

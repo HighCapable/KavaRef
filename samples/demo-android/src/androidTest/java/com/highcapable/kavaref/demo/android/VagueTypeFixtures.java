@@ -21,9 +21,6 @@
  */
 package com.highcapable.kavaref.demo.android;
 
-/**
- * Annotation sets and generic exceptions expose wildcard matching boundaries.
- */
 @SuppressWarnings("ALL")
 public class VagueTypeFixtures {
 
