@@ -41,9 +41,7 @@ data class WildcardTypeMatcher(
     val lowerBounds: List<TypeMatcher> = emptyList()
 ) : TypeMatcher {
 
-    override fun matches(type: Type): Boolean {
-        if (type !is WildcardType) return false
-        return type.upperBounds.toList().matchesAll(upperBounds) &&
-            type.lowerBounds.toList().matchesAll(lowerBounds)
-    }
+    override fun matches(type: Type) = type is WildcardType &&
+        type.upperBounds.toList().matchesAll(upperBounds) &&
+        type.lowerBounds.toList().matchesAll(lowerBounds)
 }
