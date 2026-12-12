@@ -81,6 +81,9 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Executable>(
         .filterCondition(context, ExecutableCondition.PARAMETERS_CONDITION, condition.parametersCondition) { key, value ->
             key(value.parameterTypes.toList())
         }
+        .filterCondition(context, ExecutableCondition.PARAMETERS_WITH_TYPES_CONDITION, condition.parametersWithTypesCondition) { key, value ->
+            key(value.parameterTypes.toList(), value.parameters.toList())
+        }
         .filter(context, ExecutableCondition.PARAMETER_COUNT, condition.parameterCount) { key, value -> value.parameterCount == key }
         .filterCondition(context, ExecutableCondition.PARAMETER_COUNT_CONDITION, condition.parameterCountCondition) { key, value ->
             key(value.parameterCount)
@@ -151,6 +154,9 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Executable>(
             val annotations = value.annotatedReturnType.annotations.map { it.annotationClass.java }
             ResolveMatching.compareAnnotationTypesNot(context, key, annotations)
         }
+        .filterCondition(context, ExecutableCondition.ANNOTATED_RETURN_TYPE_CONDITION, condition.annotatedReturnTypeCondition) { key, value ->
+            key(value.annotatedReturnType)
+        }
         .filter(context, ExecutableCondition.ANNOTATED_RECEIVER_TYPE, condition.annotatedReceiverType) { key, value ->
             val annotations = value.annotatedReceiverType?.annotations.orEmpty().map { it.annotationClass.java }
             ResolveMatching.compareAnnotationTypes(context, key, annotations)
@@ -158,6 +164,9 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Executable>(
         .filter(context, ExecutableCondition.ANNOTATED_RECEIVER_TYPE_NOT, condition.annotatedReceiverTypeNot) { key, value ->
             val annotations = value.annotatedReceiverType?.annotations.orEmpty().map { it.annotationClass.java }
             ResolveMatching.compareAnnotationTypesNot(context, key, annotations)
+        }
+        .filterCondition(context, ExecutableCondition.ANNOTATED_RECEIVER_TYPE_CONDITION, condition.annotatedReceiverTypeCondition) { key, value ->
+            key(value.annotatedReceiverType)
         }
         .filter(context, ExecutableCondition.ANNOTATED_PARAMETER_TYPES, condition.annotatedParameterTypes) { key, value ->
             val annotations = value.annotatedParameterTypes.map { it.annotations.map { e -> e.annotationClass.java } }
@@ -174,5 +183,8 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Executable>(
         .filter(context, ExecutableCondition.ANNOTATED_EXCEPTION_TYPES_NOT, condition.annotatedExceptionTypesNot) { key, value ->
             val annotations = value.annotatedExceptionTypes.map { it.annotations.map { e -> e.annotationClass.java } }
             ResolveMatching.compareAnnotationTypesNot(context, key, annotations)
+        }
+        .filterCondition(context, ExecutableCondition.ANNOTATED_EXCEPTION_TYPES_CONDITION, condition.annotatedExceptionTypesCondition) { key, value ->
+            key(value.annotatedExceptionTypes.toList())
         }
 }

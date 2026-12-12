@@ -25,8 +25,10 @@ package com.highcapable.kavaref.condition.base
 
 import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.resolver.base.MemberResolver
+import java.lang.reflect.AnnotatedType
 import java.lang.reflect.Executable
 import java.lang.reflect.Member
+import java.lang.reflect.Parameter
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 
@@ -45,6 +47,9 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
 
     /** @see Executable.getParameterTypes */
     var parametersCondition: ((List<Class<*>>) -> Boolean)? = null
+
+    /** @see Executable.getParameters */
+    var parametersWithTypesCondition: ((List<Class<*>>, List<Parameter>) -> Boolean)? = null
 
     /** @see Executable.getTypeParameters */
     val typeParameters = mutableListOf<TypeMatcher>()
@@ -109,11 +114,17 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
     /** @see Executable.getAnnotatedReturnType */
     val annotatedReturnTypeNot = mutableSetOf<Any>()
 
+    /** @see Executable.getAnnotatedReturnType */
+    var annotatedReturnTypeCondition: ((AnnotatedType) -> Boolean)? = null
+
     /** @see Executable.getAnnotatedReceiverType */
     val annotatedReceiverType = mutableSetOf<Any>()
 
     /** @see Executable.getAnnotatedReceiverType */
     val annotatedReceiverTypeNot = mutableSetOf<Any>()
+
+    /** @see Executable.getAnnotatedReceiverType */
+    var annotatedReceiverTypeCondition: ((AnnotatedType?) -> Boolean)? = null
 
     /** @see Executable.getAnnotatedParameterTypes */
     val annotatedParameterTypes = mutableListOf<Set<Any>>()
@@ -126,6 +137,9 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
 
     /** @see Executable.getAnnotatedExceptionTypes */
     val annotatedExceptionTypesNot = mutableListOf<Set<Any>>()
+
+    /** @see Executable.getAnnotatedExceptionTypes */
+    var annotatedExceptionTypesCondition: ((List<AnnotatedType>) -> Boolean)? = null
 
     /** @see Executable.getParameterTypes */
     open fun parameters(vararg types: Any) = apply {
@@ -140,6 +154,11 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
     /** @see Executable.getParameterTypes */
     open fun parameters(condition: (List<Class<*>>) -> Boolean) = apply {
         this.parametersCondition = condition
+    }
+
+    /** @see Executable.getParameters */
+    open fun parameters(condition: (List<Class<*>>, List<Parameter>) -> Boolean) = apply {
+        this.parametersWithTypesCondition = condition
     }
 
     /**
@@ -293,6 +312,11 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         this.annotatedReturnTypeNot.addAll(types.toList())
     }
 
+    /** @see Executable.getAnnotatedReturnType */
+    open fun annotatedReturnType(condition: (AnnotatedType) -> Boolean) = apply {
+        this.annotatedReturnTypeCondition = condition
+    }
+
     /** @see Executable.getAnnotatedReceiverType */
     open fun annotatedReceiverType(vararg types: Any) = apply {
         this.annotatedReceiverType.addAll(types.toList())
@@ -301,6 +325,11 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
     /** @see Executable.getAnnotatedReceiverType */
     open fun annotatedReceiverTypeNot(vararg types: Any) = apply {
         this.annotatedReceiverTypeNot.addAll(types.toList())
+    }
+
+    /** @see Executable.getAnnotatedReceiverType */
+    open fun annotatedReceiverType(condition: (AnnotatedType?) -> Boolean) = apply {
+        this.annotatedReceiverTypeCondition = condition
     }
 
     /** @see Executable.getAnnotatedParameterTypes */
@@ -323,6 +352,11 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         this.annotatedExceptionTypesNot.addAll(types)
     }
 
+    /** @see Executable.getAnnotatedExceptionTypes */
+    open fun annotatedExceptionTypes(condition: (List<AnnotatedType>) -> Boolean) = apply {
+        this.annotatedExceptionTypesCondition = condition
+    }
+
     override fun initializeCopiedData(newSelf: MemberCondition<E, R, T>) {
         super.initializeCopiedData(newSelf)
 
@@ -330,6 +364,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             it.parameters.addAll(parameters)
             it.parametersNot.addAll(parametersNot)
             it.parametersCondition = parametersCondition
+            it.parametersWithTypesCondition = parametersWithTypesCondition
             it.parameterCount = parameterCount
             it.parameterCountCondition = parameterCountCondition
             it.typeParameters.addAll(typeParameters)
@@ -351,12 +386,15 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             it.parameterAnnotationsCondition = parameterAnnotationsCondition
             it.annotatedReturnType.addAll(annotatedReturnType)
             it.annotatedReturnTypeNot.addAll(annotatedReturnTypeNot)
+            it.annotatedReturnTypeCondition = annotatedReturnTypeCondition
             it.annotatedReceiverType.addAll(annotatedReceiverType)
             it.annotatedReceiverTypeNot.addAll(annotatedReceiverTypeNot)
+            it.annotatedReceiverTypeCondition = annotatedReceiverTypeCondition
             it.annotatedParameterTypes.addAll(annotatedParameterTypes)
             it.annotatedParameterTypesNot.addAll(annotatedParameterTypesNot)
             it.annotatedExceptionTypes.addAll(annotatedExceptionTypes)
             it.annotatedExceptionTypesNot.addAll(annotatedExceptionTypesNot)
+            it.annotatedExceptionTypesCondition = annotatedExceptionTypesCondition
         }
     }
 
@@ -373,6 +411,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
                 parametersNot.addAll(it)
             }
             condition.parametersCondition?.let { parametersCondition = it }
+            condition.parametersWithTypesCondition?.let { parametersWithTypesCondition = it }
             condition.parameterCount?.let { parameterCount = it }
             condition.parameterCountCondition?.let { parameterCountCondition = it }
             condition.typeParameters.takeIf { it.isNotEmpty() }?.let {
@@ -430,6 +469,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
                 annotatedReturnTypeNot.clear()
                 annotatedReturnTypeNot.addAll(it)
             }
+            condition.annotatedReturnTypeCondition?.let { annotatedReturnTypeCondition = it }
             condition.annotatedReceiverType.takeIf { it.isNotEmpty() }?.let {
                 annotatedReceiverType.clear()
                 annotatedReceiverType.addAll(it)
@@ -438,6 +478,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
                 annotatedReceiverTypeNot.clear()
                 annotatedReceiverTypeNot.addAll(it)
             }
+            condition.annotatedReceiverTypeCondition?.let { annotatedReceiverTypeCondition = it }
             condition.annotatedParameterTypes.takeIf { it.isNotEmpty() }?.let {
                 annotatedParameterTypes.clear()
                 annotatedParameterTypes.addAll(it)
@@ -454,6 +495,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
                 annotatedExceptionTypesNot.clear()
                 annotatedExceptionTypesNot.addAll(it)
             }
+            condition.annotatedExceptionTypesCondition?.let { annotatedExceptionTypesCondition = it }
         }
     }
 
@@ -462,6 +504,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             PARAMETERS to parameters,
             PARAMETERS_NOT to parametersNot,
             PARAMETERS_CONDITION to parametersCondition,
+            PARAMETERS_WITH_TYPES_CONDITION to parametersWithTypesCondition,
             PARAMETER_COUNT to parameterCount,
             PARAMETER_COUNT_CONDITION to parameterCountCondition,
             TYPE_PARAMETERS to typeParameters,
@@ -483,12 +526,15 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             PARAMETER_ANNOTATIONS_CONDITION to parameterAnnotationsCondition,
             ANNOTATED_RETURN_TYPE to annotatedReturnType,
             ANNOTATED_RETURN_TYPE_NOT to annotatedReturnTypeNot,
+            ANNOTATED_RETURN_TYPE_CONDITION to annotatedReturnTypeCondition,
             ANNOTATED_RECEIVER_TYPE to annotatedReceiverType,
             ANNOTATED_RECEIVER_TYPE_NOT to annotatedReceiverTypeNot,
+            ANNOTATED_RECEIVER_TYPE_CONDITION to annotatedReceiverTypeCondition,
             ANNOTATED_PARAMETER_TYPES to annotatedParameterTypes,
             ANNOTATED_PARAMETER_TYPES_NOT to annotatedParameterTypesNot,
             ANNOTATED_EXCEPTION_TYPES to annotatedExceptionTypes,
             ANNOTATED_EXCEPTION_TYPES_NOT to annotatedExceptionTypesNot,
+            ANNOTATED_EXCEPTION_TYPES_CONDITION to annotatedExceptionTypesCondition,
             EMPTY_TYPE_PARAMETERS to emptyConditionOf(EMPTY_TYPE_PARAMETERS),
             EMPTY_TYPE_PARAMETERS_NOT to emptyConditionOf(EMPTY_TYPE_PARAMETERS_NOT),
             EMPTY_EXCEPTION_TYPES to emptyConditionOf(EMPTY_EXCEPTION_TYPES),
@@ -501,6 +547,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         const val PARAMETERS = "parameters"
         const val PARAMETERS_NOT = "parametersNot"
         const val PARAMETERS_CONDITION = "parametersCondition"
+        const val PARAMETERS_WITH_TYPES_CONDITION = "parametersWithTypesCondition"
         const val PARAMETER_COUNT = "parameterCount"
         const val PARAMETER_COUNT_CONDITION = "parameterCountCondition"
         const val TYPE_PARAMETERS = "typeParameters"
@@ -522,12 +569,15 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         const val PARAMETER_ANNOTATIONS_CONDITION = "parameterAnnotationsCondition"
         const val ANNOTATED_RETURN_TYPE = "annotatedReturnType"
         const val ANNOTATED_RETURN_TYPE_NOT = "annotatedReturnTypeNot"
+        const val ANNOTATED_RETURN_TYPE_CONDITION = "annotatedReturnTypeCondition"
         const val ANNOTATED_RECEIVER_TYPE = "annotatedReceiverType"
         const val ANNOTATED_RECEIVER_TYPE_NOT = "annotatedReceiverTypeNot"
+        const val ANNOTATED_RECEIVER_TYPE_CONDITION = "annotatedReceiverTypeCondition"
         const val ANNOTATED_PARAMETER_TYPES = "annotatedParameterTypes"
         const val ANNOTATED_PARAMETER_TYPES_NOT = "annotatedParameterTypesNot"
         const val ANNOTATED_EXCEPTION_TYPES = "annotatedExceptionTypes"
         const val ANNOTATED_EXCEPTION_TYPES_NOT = "annotatedExceptionTypesNot"
+        const val ANNOTATED_EXCEPTION_TYPES_CONDITION = "annotatedExceptionTypesCondition"
         const val EMPTY_TYPE_PARAMETERS = "emptyTypeParameters"
         const val EMPTY_TYPE_PARAMETERS_NOT = "emptyTypeParametersNot"
         const val EMPTY_EXCEPTION_TYPES = "emptyExceptionTypes"

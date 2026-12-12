@@ -19,6 +19,8 @@
  *
  * This file is created by fankes on 2026/12/8.
  */
+@file:Suppress("NewApi")
+
 package com.highcapable.kavaref.runtime.internal.plan.base
 
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
@@ -70,6 +72,11 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Member>(
         }
         .filterCondition(context, ExecutableCondition.PARAMETERS_CONDITION, condition.parametersCondition) { key, value ->
             key(value.parameterTypes.toList())
+        }
+        .filterCondition(context, ExecutableCondition.PARAMETERS_WITH_TYPES_CONDITION, condition.parametersWithTypesCondition) { key, value ->
+            AndroidVersion.requireOrNull(AndroidVersion.O, null) {
+                key(value.parameterTypes.toList(), (value as Executable).parameters.toList())
+            } ?: error("getParameters requires Android API 26 or later.")
         }
         .filter(context, ExecutableCondition.PARAMETER_COUNT, condition.parameterCount) { key, value -> value.parameterCount == key }
         .filterCondition(context, ExecutableCondition.PARAMETER_COUNT_CONDITION, condition.parameterCountCondition) { key, value ->

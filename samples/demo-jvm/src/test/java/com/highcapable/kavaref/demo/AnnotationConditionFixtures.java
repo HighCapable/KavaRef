@@ -25,6 +25,7 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.List;
 
 @SuppressWarnings("ALL")
 public class AnnotationConditionFixtures {
@@ -40,6 +41,7 @@ public class AnnotationConditionFixtures {
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE_USE)
     public @interface FirstType {
+        String value() default "";
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -61,6 +63,18 @@ public class AnnotationConditionFixtures {
 
     @Defaults(count = 2)
     int doubleCount;
+
+    @First
+    List<String> declared;
+
+    @FirstType("outer")
+    List<String> outer;
+
+    @FirstType("both")
+    @SecondType
+    List<String> bothTypes;
+
+    List<@FirstType("item") String> nested;
 
     AnnotationConditionFixtures() {
     }
@@ -91,10 +105,20 @@ public class AnnotationConditionFixtures {
         return "";
     }
 
+    public List<@FirstType("item") String> nestedReturn(@FirstType("owner")AnnotationConditionFixtures this) {
+        return List.of();
+    }
+
     public void typeAnnotatedParameters(@FirstType String first, @SecondType String second) {
     }
 
     public void typeAnnotatedExceptions() throws @FirstType Exception {
+    }
+
+    public <E extends Exception> void markedVariable() throws @FirstType("retry") E, IllegalStateException {
+    }
+
+    public <E extends Exception> void markedConcrete() throws E, @FirstType("retry") IllegalStateException {
     }
 
     public static class TypeAnnotatedConstructors {

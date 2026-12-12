@@ -30,7 +30,9 @@ import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.resolver.MethodResolver
 import com.highcapable.kavaref.runtime.internal.ResolveRuntime
 import com.highcapable.kavaref.runtime.internal.plan.ResolveMethodPlan
+import java.lang.reflect.AnnotatedType
 import java.lang.reflect.Method
+import java.lang.reflect.Parameter
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 
@@ -87,6 +89,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun parameters(vararg types: Any) = apply { super.parameters(*types) }
     override fun parametersNot(vararg types: Any) = apply { super.parametersNot(*types) }
     override fun parameters(condition: (List<Class<*>>) -> Boolean) = apply { super.parameters(condition) }
+    override fun parameters(condition: (List<Class<*>>, List<Parameter>) -> Boolean) = apply { super.parameters(condition) }
     override fun emptyParameters() = apply { super.emptyParameters() }
     override fun emptyParametersNot() = apply { super.emptyParametersNot() }
     override fun typeParameters(vararg types: TypeMatcher) = apply { super.typeParameters(*types) }
@@ -116,12 +119,15 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun parameterAnnotations(condition: (List<List<Annotation>>) -> Boolean) = apply { super.parameterAnnotations(condition) }
     override fun annotatedReturnType(vararg types: Any) = apply { super.annotatedReturnType(*types) }
     override fun annotatedReturnTypeNot(vararg types: Any) = apply { super.annotatedReturnTypeNot(*types) }
+    override fun annotatedReturnType(condition: (AnnotatedType) -> Boolean) = apply { super.annotatedReturnType(condition) }
     override fun annotatedReceiverType(vararg types: Any) = apply { super.annotatedReceiverType(*types) }
     override fun annotatedReceiverTypeNot(vararg types: Any) = apply { super.annotatedReceiverTypeNot(*types) }
+    override fun annotatedReceiverType(condition: (AnnotatedType?) -> Boolean) = apply { super.annotatedReceiverType(condition) }
     override fun annotatedParameterTypes(vararg types: Set<Any>) = apply { super.annotatedParameterTypes(*types) }
     override fun annotatedParameterTypesNot(vararg types: Set<Any>) = apply { super.annotatedParameterTypesNot(*types) }
     override fun annotatedExceptionTypes(vararg types: Set<Any>) = apply { super.annotatedExceptionTypes(*types) }
     override fun annotatedExceptionTypesNot(vararg types: Set<Any>) = apply { super.annotatedExceptionTypesNot(*types) }
+    override fun annotatedExceptionTypes(condition: (List<AnnotatedType>) -> Boolean) = apply { super.annotatedExceptionTypes(condition) }
 
     override fun superclass() = apply { super.superclass() }
     override fun superclass(interfaces: Boolean) = apply { super.superclass(interfaces) }

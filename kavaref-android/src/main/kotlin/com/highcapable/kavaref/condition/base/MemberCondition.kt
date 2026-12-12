@@ -19,6 +19,8 @@
  *
  * This file is created by fankes on 2025/5/16.
  */
+@file:Suppress("NewApi")
+
 package com.highcapable.kavaref.condition.base
 
 import androidx.annotation.RequiresApi
@@ -174,6 +176,9 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
      * The annotation type and condition for its declared instances.
      * @see AnnotatedElement.getDeclaredAnnotationsByType
      */
+    @RequiresApi(AndroidVersion.N)
+    @get:RequiresApi(AndroidVersion.N)
+    @set:RequiresApi(AndroidVersion.N)
     var annotationsByTypeCondition: Pair<Any, (List<Annotation>) -> Boolean>? = null
 
     /**

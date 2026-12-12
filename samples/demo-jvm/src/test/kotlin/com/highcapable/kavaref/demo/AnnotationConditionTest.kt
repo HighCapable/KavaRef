@@ -25,12 +25,17 @@ package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.ConstructorCondition
+import com.highcapable.kavaref.condition.FieldCondition
 import com.highcapable.kavaref.condition.MethodCondition
+import com.highcapable.kavaref.condition.extension.mergeWith
 import com.highcapable.kavaref.condition.type.VagueType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.AnnotatedParameterizedType
+import java.lang.reflect.AnnotatedType
+import java.lang.reflect.TypeVariable
 
 /**
  * Annotation conditions match member and parameter annotations and validate unresolved types.
@@ -170,9 +175,113 @@ class AnnotationConditionTest {
     }
 
     @Test
+    fun annotatedTypeMatchesOnlyTopLevelFieldTypeAnnotations() {
+        val first = AnnotationConditionFixtures.FirstType::class
+        val second = AnnotationConditionFixtures.SecondType::class.java
+        val declared = resolver.field {
+            annotations(AnnotationConditionFixtures.First::class)
+            annotatedType { it.annotations.isEmpty() }
+        }
+
+        assertEquals(listOf("outer"), resolver.field { annotatedType(first) }.map { it.self.name })
+        assertEquals(listOf("bothTypes"), resolver.field { annotatedType(second, first.java.name) }.map { it.self.name })
+        assertEquals(listOf("declared"), declared.map { it.self.name })
+        assertTrue(resolver.optional(silent = true).field { annotatedType(AnnotationConditionFixtures.First::class) }.isEmpty())
+    }
+
+    @Test
+    fun annotatedTypeWildcardsAndNegationMatchTopLevelSets() {
+        val first = AnnotationConditionFixtures.FirstType::class
+        val exactNot = resolver.field { type(List::class); annotatedTypeNot(first) }
+        val marked = resolver.field { annotatedType(first, VagueType) }
+        val unmarked = resolver.field { type(List::class); annotatedTypeNot(first, VagueType) }
+
+        assertEquals(listOf("bothTypes", "declared", "nested"), exactNot.map { it.self.name }.sorted())
+        assertEquals(listOf("bothTypes", "outer"), marked.map { it.self.name }.sorted())
+        assertEquals(listOf("declared", "nested"), unmarked.map { it.self.name }.sorted())
+        assertTrue(resolver.optional(silent = true).field { annotatedTypeNot(VagueType) }.isEmpty())
+    }
+
+    @Test
+    fun annotatedTypePredicateReadsFieldTypeArgumentsAndCombinesWithFixedConditions() {
+        val first = AnnotationConditionFixtures.FirstType::class.java
+        val hasItem: (AnnotatedType) -> Boolean = {
+            it is AnnotatedParameterizedType && it.annotatedActualTypeArguments.any { argument ->
+                argument.type == String::class.java && argument.getAnnotation(first)?.value == "item"
+            }
+        }
+        val outer = resolver.field {
+            annotatedType(first, VagueType)
+            annotatedType { it.getAnnotation(first)?.value == "outer" }
+        }
+
+        assertEquals(listOf("outer"), outer.map { it.self.name })
+        assertEquals(listOf("nested"), resolver.field { annotatedType(hasItem) }.map { it.self.name })
+        assertTrue(resolver.optional(silent = true).field { annotatedType(first, VagueType); annotatedType(hasItem) }.isEmpty())
+    }
+
+    @Test
+    fun fieldTypeAnnotationMergesReplaceOnlySuppliedConditionsOnTheCopy() {
+        val first = AnnotationConditionFixtures.FirstType::class
+        val second = AnnotationConditionFixtures.SecondType::class
+        val original = FieldCondition<AnnotationConditionFixtures>()
+            .annotatedType(first, VagueType)
+            .annotatedTypeNot(first)
+            .annotatedType { it is AnnotatedParameterizedType }
+        val merged = original.copy()
+        assertEquals(listOf("bothTypes"), resolver.field(merged.copy()).map { it.self.name })
+
+        merged mergeWith FieldCondition<AnnotationConditionFixtures>().annotatedTypeNot(second, VagueType)
+        assertEquals(listOf("outer"), resolver.field(merged.copy()).map { it.self.name })
+        merged mergeWith FieldCondition<AnnotationConditionFixtures>().annotatedType(VagueType)
+        assertEquals(listOf("declared", "nested", "outer"), resolver.field(merged.copy()).map { it.self.name }.sorted())
+        merged mergeWith FieldCondition<AnnotationConditionFixtures>().annotatedType { it.type == Int::class.java }
+        assertEquals(listOf("defaultCount", "doubleCount"), resolver.field(merged).map { it.self.name }.sorted())
+        assertEquals(listOf("bothTypes"), resolver.field(original).map { it.self.name })
+    }
+
+    @Test
+    fun unresolvedFieldTypeAnnotationsAreValidatedBeforeFilteringAndFailClosedWhenOptional() {
+        val missing = "com.example.MissingAnnotation"
+        val conditions = listOf<FieldCondition<AnnotationConditionFixtures>.() -> Unit>(
+            { annotatedType(VagueType, missing) },
+            { annotatedTypeNot(missing, VagueType) }
+        )
+
+        conditions.forEach { condition ->
+            assertThrows(ClassNotFoundException::class.java) { AnnotationConditionFixtures::class.resolve().field { name = "absent"; condition() } }
+            assertTrue(resolver.optional(silent = true).field(condition).isEmpty())
+        }
+    }
+
+    @Test
+    fun annotatedTypePredicateFailuresRejectFieldsAndReportTheCause() {
+        val failure = assertThrows(NoSuchFieldException::class.java) {
+            resolver.field { name = "outer"; annotatedType { error("field type failed") } }
+        }
+
+        assertTrue(failure.message.orEmpty().contains("field type failed"))
+        assertTrue(resolver.optional(silent = true).field { annotatedType { error("field type failed") } }.isEmpty())
+    }
+
+    @Test
     fun annotatedReturnTypeMatchesExactAnnotations() {
         assertEquals(listOf("annotatedReturn"), names { annotatedReturnType(AnnotationConditionFixtures.SecondType::class, AnnotationConditionFixtures.FirstType::class) })
         assertEquals(emptyList<String>(), names { annotatedReturnType(AnnotationConditionFixtures.SecondType::class) })
+    }
+
+    @Test
+    fun annotatedReturnTypePredicateReadsNestedTypeAnnotations() {
+        val first = AnnotationConditionFixtures.FirstType::class.java
+        val hasMarkedItem: (AnnotatedType) -> Boolean = {
+            it is AnnotatedParameterizedType && it.annotatedActualTypeArguments.any { argument ->
+                argument.type == String::class.java && argument.getAnnotation(first)?.value == "item"
+            }
+        }
+
+        assertEquals(listOf("nestedReturn"), names { annotatedReturnType(hasMarkedItem) })
+        assertEquals(emptyList<String>(), names { annotatedReturnType(first, VagueType); annotatedReturnType(hasMarkedItem) })
+        assertEquals(listOf("staticValue"), names { annotatedReturnTypeNot(first, VagueType); annotatedReturnType { it.type == String::class.java } })
     }
 
     @Test
@@ -193,9 +302,109 @@ class AnnotationConditionTest {
     }
 
     @Test
+    fun annotatedExceptionPredicateMatchesTypeAndAnnotationOnTheSameException() {
+        val first = AnnotationConditionFixtures.FirstType::class.java
+        val retryVariable: (List<AnnotatedType>) -> Boolean = { types ->
+            types.any { it.type is TypeVariable<*> && it.getAnnotation(first)?.value == "retry" }
+        }
+        val concrete = names {
+            annotatedExceptionTypes { types ->
+                types.size == 2 && types[0].type is TypeVariable<*> && types[0].annotations.isEmpty() &&
+                    types[1].type == IllegalStateException::class.java && types[1].getAnnotation(first)?.value == "retry"
+            }
+        }
+
+        assertEquals(listOf("markedVariable"), names { annotatedExceptionTypes(retryVariable) })
+        assertEquals(listOf("markedConcrete"), concrete)
+    }
+
+    @Test
+    fun annotatedExceptionPredicateCombinesWithFixedConditions() {
+        val first = setOf(AnnotationConditionFixtures.FirstType::class, VagueType)
+        val anyGroup = setOf(VagueType)
+        val twoExceptions: (List<AnnotatedType>) -> Boolean = { it.size == 2 }
+
+        assertEquals(listOf("markedVariable"), names { annotatedExceptionTypes(first, anyGroup); annotatedExceptionTypes(twoExceptions) })
+        assertEquals(listOf("markedConcrete"), names { annotatedExceptionTypesNot(first, anyGroup); annotatedExceptionTypes(twoExceptions) })
+        assertEquals(emptyList<String>(), names { annotatedExceptionTypes(first, anyGroup); annotatedExceptionTypes { it.isEmpty() } })
+    }
+
+    @Test
+    fun constructorExceptionPredicatesKeepDeclarationOrderAndEmptyListsAcrossCopiesAndMerges() {
+        val constructors = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve()
+        val original = ConstructorCondition<AnnotationConditionFixtures.TypeAnnotatedConstructors>().annotatedExceptionTypes { types ->
+            types.size == 2 && types[0].type == Exception::class.java && types[0].isAnnotationPresent(AnnotationConditionFixtures.FirstType::class.java) &&
+                types[1].type == IllegalStateException::class.java && types[1].isAnnotationPresent(AnnotationConditionFixtures.SecondType::class.java)
+        }
+        val merged = original.copy()
+        merged mergeWith ConstructorCondition<AnnotationConditionFixtures.TypeAnnotatedConstructors>().annotatedReceiverType { it == null }
+        assertEquals(listOf(3), constructors.constructor(merged.copy()).map { it.self.parameterTypes.size })
+
+        merged mergeWith ConstructorCondition<AnnotationConditionFixtures.TypeAnnotatedConstructors>().annotatedExceptionTypes { it.isEmpty() }
+        assertEquals(listOf(0), constructors.constructor(merged).map { it.self.parameterTypes.size })
+        assertEquals(listOf(3), constructors.constructor(original).map { it.self.parameterTypes.size })
+    }
+
+    @Test
+    fun annotatedExceptionPredicateFailuresRejectCandidatesAndReportTheCause() {
+        val failure = assertThrows(NoSuchMethodException::class.java) {
+            resolver.method { name = "markedVariable"; annotatedExceptionTypes { error("exception predicate failed") } }
+        }
+
+        assertTrue(failure.message.orEmpty().contains("exception predicate failed"))
+        assertTrue(resolver.optional(silent = true).constructor { annotatedExceptionTypes { error("exception predicate failed") } }.isEmpty())
+    }
+
+    @Test
     fun annotatedReceiverTypeDoesNotMatchExecutablesWithoutReceiver() {
         assertEquals(emptyList<String>(), names { annotatedReceiverType(AnnotationConditionFixtures.First::class) })
         assertTrue("staticValue" in names { annotatedReceiverTypeNot(AnnotationConditionFixtures.First::class) })
+    }
+
+    @Test
+    fun annotatedReceiverTypePredicateDistinguishesAbsentUnannotatedAndAnnotatedReceivers() {
+        val first = AnnotationConditionFixtures.FirstType::class.java
+        val unannotated = names {
+            name { it in listOf("staticValue", "none", "nestedReturn") }
+            annotatedReceiverType { it != null && it.annotations.isEmpty() }
+        }
+
+        assertEquals(listOf("staticValue"), names { annotatedReceiverType { it == null } })
+        assertEquals(listOf("none"), unannotated)
+        assertEquals(listOf("nestedReturn"), names { annotatedReceiverType { it?.getAnnotation(first)?.value == "owner" } })
+        assertEquals(emptyList<String>(), names { annotatedReceiverType(first); annotatedReceiverType { it == null } })
+        assertEquals(emptyList<String>(), names { annotatedReceiverTypeNot(first); annotatedReceiverType { it?.getAnnotation(first) != null } })
+    }
+
+    @Test
+    fun copiedAndMergedConditionsKeepIndependentReturnAndReceiverPredicates() {
+        val original = MethodCondition<AnnotationConditionFixtures>()
+            .annotatedReturnType { it.type == String::class.java }
+            .annotatedReceiverType { it != null }
+        val merged = original.copy()
+        assertEquals(listOf("annotatedReturn"), resolver.method(merged.copy()).map { it.self.name })
+
+        merged mergeWith MethodCondition<AnnotationConditionFixtures>().annotatedReturnType { it is AnnotatedParameterizedType }
+        assertEquals(listOf("nestedReturn"), resolver.method(merged.copy()).map { it.self.name })
+
+        merged mergeWith MethodCondition<AnnotationConditionFixtures>().annotatedReceiverType { it == null }
+        assertTrue(resolver.optional(silent = true).method(merged).isEmpty())
+        assertEquals(listOf("annotatedReturn"), resolver.method(original).map { it.self.name })
+    }
+
+    @Test
+    fun annotatedTypePredicateFailuresRejectCandidatesAndReportTheCause() {
+        val receiverFailure = assertThrows(NoSuchMethodException::class.java) {
+            resolver.method { name = "staticValue"; annotatedReceiverType { error("receiver failed") } }
+        }
+        val returnFailure = assertThrows(NoSuchMethodException::class.java) {
+            resolver.constructor { emptyParameters(); annotatedReturnType { error("return failed") } }
+        }
+
+        assertTrue(receiverFailure.message.orEmpty().contains("receiver failed"))
+        assertTrue(returnFailure.message.orEmpty().contains("return failed"))
+        assertTrue(resolver.optional(silent = true).method { annotatedReturnType { error("return failed") } }.isEmpty())
+        assertTrue(resolver.optional(silent = true).constructor { annotatedReceiverType { error("receiver failed") } }.isEmpty())
     }
 
     @Test
@@ -221,6 +430,26 @@ class AnnotationConditionTest {
         assertTrue(inner.optional(silent = true).constructor { annotatedReceiverTypeNot(second, first) }.isEmpty())
         assertTrue(nested.optional(silent = true).constructor { annotatedReceiverType(first) }.isEmpty())
         assertEquals(listOf(0, 3), nested.constructor { annotatedReceiverTypeNot(first) }.map { it.self.parameterTypes.size }.sorted())
+    }
+
+    @Test
+    fun constructorPredicatesDistinguishTheEnclosingReceiverFromTheConstructedType() {
+        val outer = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.java
+        val inner = AnnotationConditionFixtures.TypeAnnotatedConstructors.Inner::class.java
+        val first = AnnotationConditionFixtures.FirstType::class.java
+        val constructors = outer.resolve().constructor {
+            annotatedReceiverType { it == null }
+            annotatedReturnType { it.type == outer && it.isAnnotationPresent(first) }
+        }
+        val enclosed = inner.resolve().constructor {
+            annotatedReceiverType { it?.type == outer && it.isAnnotationPresent(first) }
+            annotatedReturnType { it.type == inner }
+        }
+
+        assertEquals(listOf(0), constructors.map { it.self.parameterTypes.size })
+        assertEquals(1, enclosed.size)
+        assertTrue(inner.resolve().optional(silent = true).constructor { annotatedReceiverType { it == null } }.isEmpty())
+        assertTrue(outer.resolve().optional(silent = true).constructor { annotatedReceiverType { it != null } }.isEmpty())
     }
 
     @Test

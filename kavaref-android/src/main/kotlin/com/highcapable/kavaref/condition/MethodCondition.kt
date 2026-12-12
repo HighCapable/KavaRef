@@ -33,6 +33,7 @@ import com.highcapable.kavaref.resolver.MethodResolver
 import com.highcapable.kavaref.runtime.internal.ResolveRuntime
 import com.highcapable.kavaref.runtime.internal.plan.ResolveMethodPlan
 import java.lang.reflect.Method
+import java.lang.reflect.Parameter
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 
@@ -91,6 +92,9 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun parameters(vararg types: Any) = apply { super.parameters(*types) }
     override fun parametersNot(vararg types: Any) = apply { super.parametersNot(*types) }
     override fun parameters(condition: (List<Class<*>>) -> Boolean) = apply { super.parameters(condition) }
+
+    @RequiresApi(AndroidVersion.O)
+    override fun parameters(condition: (List<Class<*>>, List<Parameter>) -> Boolean) = apply { super.parameters(condition) }
     override fun emptyParameters() = apply { super.emptyParameters() }
     override fun emptyParametersNot() = apply { super.emptyParametersNot() }
     override fun typeParameters(vararg types: TypeMatcher) = apply { super.typeParameters(*types) }

@@ -29,6 +29,7 @@ import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.resolver.FieldResolver
 import com.highcapable.kavaref.runtime.internal.ResolveRuntime
 import com.highcapable.kavaref.runtime.internal.plan.ResolveFieldPlan
+import java.lang.reflect.AnnotatedType
 import java.lang.reflect.Field
 import java.lang.reflect.Type
 
@@ -54,6 +55,15 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
 
     /** @see Field.getGenericType */
     var genericTypeCondition: ((Type) -> Boolean)? = null
+
+    /** @see Field.getAnnotatedType */
+    val annotatedType = mutableSetOf<Any>()
+
+    /** @see Field.getAnnotatedType */
+    val annotatedTypeNot = mutableSetOf<Any>()
+
+    /** @see Field.getAnnotatedType */
+    var annotatedTypeCondition: ((AnnotatedType) -> Boolean)? = null
 
     override fun name(name: String) = apply { super.name(name) }
     override fun name(condition: (String) -> Boolean) = apply { super.name(condition) }
@@ -104,6 +114,21 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
         this.genericTypeCondition = condition
     }
 
+    /** @see Field.getAnnotatedType */
+    fun annotatedType(vararg types: Any) = apply {
+        this.annotatedType.addAll(types.toList())
+    }
+
+    /** @see Field.getAnnotatedType */
+    fun annotatedTypeNot(vararg types: Any) = apply {
+        this.annotatedTypeNot.addAll(types.toList())
+    }
+
+    /** @see Field.getAnnotatedType */
+    fun annotatedType(condition: (AnnotatedType) -> Boolean) = apply {
+        this.annotatedTypeCondition = condition
+    }
+
     override fun initializeCopiedData(newSelf: MemberCondition<Field, FieldResolver<T>, T>) {
         super.initializeCopiedData(newSelf)
 
@@ -114,6 +139,9 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
             it.typeCondition = typeCondition
             it.genericType = genericType
             it.genericTypeCondition = genericTypeCondition
+            it.annotatedType.addAll(annotatedType)
+            it.annotatedTypeNot.addAll(annotatedTypeNot)
+            it.annotatedTypeCondition = annotatedTypeCondition
         }
     }
 
@@ -127,6 +155,15 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
             condition.typeCondition?.let { typeCondition = it }
             condition.genericType?.let { genericType = it }
             condition.genericTypeCondition?.let { genericTypeCondition = it }
+            condition.annotatedType.takeIf { it.isNotEmpty() }?.let {
+                annotatedType.clear()
+                annotatedType.addAll(it)
+            }
+            condition.annotatedTypeNot.takeIf { it.isNotEmpty() }?.let {
+                annotatedTypeNot.clear()
+                annotatedTypeNot.addAll(it)
+            }
+            condition.annotatedTypeCondition?.let { annotatedTypeCondition = it }
         }
     }
 
@@ -146,7 +183,10 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
             TYPE to type,
             TYPE_CONDITION to typeCondition,
             GENERIC_TYPE to genericType,
-            GENERIC_TYPE_CONDITION to genericTypeCondition
+            GENERIC_TYPE_CONDITION to genericTypeCondition,
+            ANNOTATED_TYPE to annotatedType,
+            ANNOTATED_TYPE_NOT to annotatedTypeNot,
+            ANNOTATED_TYPE_CONDITION to annotatedTypeCondition
         )
 
     companion object {
@@ -156,5 +196,8 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
         const val TYPE_CONDITION = "typeCondition"
         const val GENERIC_TYPE = "genericType"
         const val GENERIC_TYPE_CONDITION = "genericTypeCondition"
+        const val ANNOTATED_TYPE = "annotatedType"
+        const val ANNOTATED_TYPE_NOT = "annotatedTypeNot"
+        const val ANNOTATED_TYPE_CONDITION = "annotatedTypeCondition"
     }
 }

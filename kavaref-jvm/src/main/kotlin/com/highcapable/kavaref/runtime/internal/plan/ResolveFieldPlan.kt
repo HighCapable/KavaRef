@@ -44,6 +44,8 @@ internal class ResolveFieldPlan<T : Any>(
         condition.type?.let {
             ResolveMatching.typeClass(it, context, noVague = "Field: type")
         }
+        condition.annotatedType.forEach { ResolveMatching.typeClass(it, context) }
+        condition.annotatedTypeNot.forEach { ResolveMatching.typeClass(it, context) }
     }
 
     override fun filter(candidates: List<Field>, context: ResolveContext) = candidates
@@ -58,6 +60,17 @@ internal class ResolveFieldPlan<T : Any>(
         .filter(context, FieldCondition.GENERIC_TYPE, condition.genericType) { key, value -> key.matches(value.genericType) }
         .filterCondition(context, FieldCondition.GENERIC_TYPE_CONDITION, condition.genericTypeCondition) { key, value ->
             key(value.genericType)
+        }
+        .filter(context, FieldCondition.ANNOTATED_TYPE, condition.annotatedType) { key, value ->
+            val annotations = value.annotatedType.annotations.map { it.annotationClass.java }
+            ResolveMatching.compareAnnotationTypes(context, key, annotations)
+        }
+        .filter(context, FieldCondition.ANNOTATED_TYPE_NOT, condition.annotatedTypeNot) { key, value ->
+            val annotations = value.annotatedType.annotations.map { it.annotationClass.java }
+            ResolveMatching.compareAnnotationTypesNot(context, key, annotations)
+        }
+        .filterCondition(context, FieldCondition.ANNOTATED_TYPE_CONDITION, condition.annotatedTypeCondition) { key, value ->
+            key(value.annotatedType)
         }
         .toList()
 }

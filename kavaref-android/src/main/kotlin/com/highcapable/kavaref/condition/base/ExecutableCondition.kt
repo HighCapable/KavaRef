@@ -19,12 +19,17 @@
  *
  * This file is created by fankes on 2025/5/16.
  */
+@file:Suppress("NewApi")
+
 package com.highcapable.kavaref.condition.base
 
+import androidx.annotation.RequiresApi
+import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
 import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.resolver.base.MemberResolver
 import java.lang.reflect.Executable
 import java.lang.reflect.Member
+import java.lang.reflect.Parameter
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 
@@ -43,6 +48,12 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
 
     /** @see Executable.getParameterTypes */
     var parametersCondition: ((List<Class<*>>) -> Boolean)? = null
+
+    /** @see Executable.getParameters */
+    @RequiresApi(AndroidVersion.O)
+    @get:RequiresApi(AndroidVersion.O)
+    @set:RequiresApi(AndroidVersion.O)
+    var parametersWithTypesCondition: ((List<Class<*>>, List<Parameter>) -> Boolean)? = null
 
     /** @see Executable.getTypeParameters */
     val typeParameters = mutableListOf<TypeMatcher>()
@@ -114,6 +125,12 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
     /** @see Executable.getParameterTypes */
     open fun parameters(condition: (List<Class<*>>) -> Boolean) = apply {
         this.parametersCondition = condition
+    }
+
+    /** @see Executable.getParameters */
+    @RequiresApi(AndroidVersion.O)
+    open fun parameters(condition: (List<Class<*>>, List<Parameter>) -> Boolean) = apply {
+        this.parametersWithTypesCondition = condition
     }
 
     /**
@@ -264,6 +281,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             it.parameters.addAll(parameters)
             it.parametersNot.addAll(parametersNot)
             it.parametersCondition = parametersCondition
+            it.parametersWithTypesCondition = parametersWithTypesCondition
             it.parameterCount = parameterCount
             it.parameterCountCondition = parameterCountCondition
             it.typeParameters.addAll(typeParameters)
@@ -299,6 +317,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
                 parametersNot.addAll(it)
             }
             condition.parametersCondition?.let { parametersCondition = it }
+            condition.parametersWithTypesCondition?.let { parametersWithTypesCondition = it }
             condition.parameterCount?.let { parameterCount = it }
             condition.parameterCountCondition?.let { parameterCountCondition = it }
             condition.typeParameters.takeIf { it.isNotEmpty() }?.let {
@@ -356,6 +375,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             PARAMETERS to parameters,
             PARAMETERS_NOT to parametersNot,
             PARAMETERS_CONDITION to parametersCondition,
+            PARAMETERS_WITH_TYPES_CONDITION to parametersWithTypesCondition,
             PARAMETER_COUNT to parameterCount,
             PARAMETER_COUNT_CONDITION to parameterCountCondition,
             TYPE_PARAMETERS to typeParameters,
@@ -387,6 +407,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         const val PARAMETERS = "parameters"
         const val PARAMETERS_NOT = "parametersNot"
         const val PARAMETERS_CONDITION = "parametersCondition"
+        const val PARAMETERS_WITH_TYPES_CONDITION = "parametersWithTypesCondition"
         const val PARAMETER_COUNT = "parameterCount"
         const val PARAMETER_COUNT_CONDITION = "parameterCountCondition"
         const val TYPE_PARAMETERS = "typeParameters"

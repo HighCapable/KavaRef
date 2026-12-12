@@ -22,6 +22,7 @@
 package com.highcapable.kavaref.demo.android
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.MethodCondition
@@ -39,6 +40,7 @@ import dalvik.system.PathClassLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.reflect.ParameterizedType
@@ -167,6 +169,41 @@ class TypeConditionInstrumentedTest {
         }
 
         assertEquals(listOf("mixedTypeParams"), methods.map { it.self.name })
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun parameterPredicatesReadVarargsAndDeclarationAnnotationsInOrder() {
+        val target = TypeConditionFixtures.ExecutableTarget::class.resolve()
+        val condition: ExecutableCondition<*, *, *>.() -> Unit = {
+            parameters { types, params ->
+                types == listOf(List::class.java, Array<String>::class.java) && params.map { it.type } == types &&
+                    !params.first().isVarArgs && params.last().isVarArgs && params.last().isAnnotationPresent(AnnotationConditionFixtures.Second::class.java)
+            }
+        }
+
+        assertEquals(listOf("genericVarargs"), target.method { condition() }.map { it.self.name })
+        assertEquals(listOf(2), target.constructor { condition() }.map { it.self.parameterTypes.size })
+    }
+
+    @Test
+    @SdkSuppress(maxSdkVersion = 25)
+    fun parameterReadsReportApi26RequirementWithoutCallingPredicates() {
+        val target = TypeConditionFixtures.ExecutableTarget::class.resolve()
+        var calls = 0
+        val methodFailure = assertThrows(NoSuchMethodException::class.java) {
+            target.method { name = "plain"; parameters { _, _ -> calls++; true } }
+        }
+        val constructorFailure = assertThrows(NoSuchMethodException::class.java) {
+            target.constructor { emptyParameters(); parameters { _, _ -> calls++; true } }
+        }
+
+        listOf(methodFailure, constructorFailure).forEach { failure ->
+            val message = failure.message.orEmpty()
+            assertTrue(message, message.contains("java.lang.IllegalStateException: getParameters requires Android API 26 or later."))
+        }
+        assertTrue(target.optional(silent = true).method { parameters { _, _ -> calls++; true } }.isEmpty())
+        assertEquals(0, calls)
     }
 
     @Test

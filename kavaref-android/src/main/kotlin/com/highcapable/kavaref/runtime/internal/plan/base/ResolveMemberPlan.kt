@@ -19,6 +19,8 @@
  *
  * This file is created by fankes on 2026/12/8.
  */
+@file:Suppress("NewApi")
+
 package com.highcapable.kavaref.runtime.internal.plan.base
 
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion

@@ -22,7 +22,9 @@
 package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
+import com.highcapable.kavaref.condition.ConstructorCondition
 import com.highcapable.kavaref.condition.MethodCondition
+import com.highcapable.kavaref.condition.extension.mergeWith
 import com.highcapable.kavaref.condition.matcher.WildcardTypeMatcher
 import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.condition.matcher.extension.parameterizedBy
@@ -34,6 +36,7 @@ import com.highcapable.kavaref.extension.toClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
@@ -55,6 +58,66 @@ class TypeConditionTest {
     fun stringTypesMatchParameters() {
         assertEquals(listOf("named"), resolver.method { parameters("java.lang.String", "java.lang.String") }.map { it.self.name })
         assertEquals(listOf("mixed"), resolver.method { parameterCount = 2; parametersNot("java.lang.String", "java.lang.String") }.map { it.self.name })
+    }
+
+    @Test
+    fun parameterPredicateMatchesDeclarationAndTypeAnnotationsAtTheirPositions() {
+        val target = AnnotationConditionFixtures::class.resolve()
+        val declared = target.method {
+            parameters { types, params ->
+                types == listOf(String::class.java, String::class.java) &&
+                    params.first().isAnnotationPresent(AnnotationConditionFixtures.First::class.java) &&
+                    params.last().isAnnotationPresent(AnnotationConditionFixtures.Second::class.java)
+            }
+        }
+        val annotated = target.method {
+            parameters { _, params -> params.lastOrNull()?.annotatedType?.isAnnotationPresent(AnnotationConditionFixtures.SecondType::class.java) == true }
+        }
+
+        assertEquals(listOf("annotatedParameters"), declared.map { it.self.name })
+        assertEquals(listOf("typeAnnotatedParameters"), annotated.map { it.self.name })
+    }
+
+    @Test
+    fun parameterPredicatesCombineWithFixedTypesAndEachOther() {
+        val condition = MethodCondition<TypeConditionFixtures>().apply {
+            parameters(VagueType, String::class)
+            parameters { it.first() == Any::class.java }
+            parameters { _, _ -> false }
+            parameters { types, params -> types == params.map { it.type } && params.last().type == String::class.java }
+        }
+
+        assertEquals(listOf("mixed"), resolver.method(condition).map { it.self.name })
+        val optional = resolver.optional(silent = true)
+        assertTrue(optional.method(condition.copy().parametersNot(Any::class, String::class)).isEmpty())
+        assertTrue(optional.method(condition.copy().parameters { _, params -> params.first().type == String::class.java }).isEmpty())
+    }
+
+    @Test
+    fun constructorParameterPredicatesKeepEmptyListsAndIndependentCopies() {
+        val target = AnnotationConditionFixtures::class.resolve()
+        val original = ConstructorCondition<AnnotationConditionFixtures>().parameters { types, params ->
+            types.size == 3 && params[1].annotations.isEmpty() && params.last().isAnnotationPresent(AnnotationConditionFixtures.Second::class.java)
+        }
+        val copy = original.copy()
+        val merged = original.copy()
+        merged mergeWith ConstructorCondition<AnnotationConditionFixtures>().parameters { types, params ->
+            types.isEmpty() && params.isEmpty()
+        }
+
+        assertEquals(listOf(0), target.constructor(merged).map { it.self.parameterCount })
+        assertEquals(listOf(3), target.constructor(copy).map { it.self.parameterCount })
+        assertEquals(listOf(3), target.constructor(original).map { it.self.parameterCount })
+    }
+
+    @Test
+    fun parameterPredicateFailuresRejectCandidatesAndReportTheCause() {
+        val condition = MethodCondition<TypeConditionFixtures>().name("mixed").parameters { _, _ -> error("parameter failure") }
+        val failure = assertThrows(NoSuchMethodException::class.java) { resolver.method(condition) }
+
+        assertTrue(failure.message.orEmpty().contains("parametersWithTypesCondition: [!] (Runtime Condition)"))
+        assertTrue(failure.message.orEmpty().contains("java.lang.IllegalStateException: parameter failure"))
+        assertTrue(resolver.optional(silent = true).method(condition.copy()).isEmpty())
     }
 
     @Test
