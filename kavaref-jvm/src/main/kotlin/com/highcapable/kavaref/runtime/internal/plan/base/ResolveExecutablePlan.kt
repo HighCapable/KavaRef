@@ -133,6 +133,9 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Executable>(
         .filterCondition(context, ExecutableCondition.GENERIC_PARAMETERS_CONDITION, condition.genericParametersCondition) { key, value ->
             key(value.genericParameterTypes.toList())
         }
+        .filterEmpty(context, condition, ExecutableCondition.EMPTY_GENERIC_PARAMETERS, ExecutableCondition.EMPTY_GENERIC_PARAMETERS_NOT) {
+            it.genericParameterTypes.size
+        }
         .filter(context, ExecutableCondition.IS_VAR_ARGS, condition.isVarArgs) { key, value -> value.isVarArgs == key }
         .filter(context, ExecutableCondition.IS_VAR_ARGS_NOT, condition.isVarArgsNot) { key, value -> value.isVarArgs != key }
         .filter(context, ExecutableCondition.PARAMETER_ANNOTATIONS, condition.parameterAnnotations) { key, value ->
@@ -175,6 +178,9 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Executable>(
         .filter(context, ExecutableCondition.ANNOTATED_PARAMETER_TYPES_NOT, condition.annotatedParameterTypesNot) { key, value ->
             val annotations = value.annotatedParameterTypes.map { it.annotations.map { e -> e.annotationClass.java } }
             ResolveMatching.compareAnnotationTypesNot(context, key, annotations)
+        }
+        .filterCondition(context, ExecutableCondition.ANNOTATED_PARAMETER_TYPES_CONDITION, condition.annotatedParameterTypesCondition) { key, value ->
+            key(value.annotatedParameterTypes.toList())
         }
         .filter(context, ExecutableCondition.ANNOTATED_EXCEPTION_TYPES, condition.annotatedExceptionTypes) { key, value ->
             val annotations = value.annotatedExceptionTypes.map { it.annotations.map { e -> e.annotationClass.java } }

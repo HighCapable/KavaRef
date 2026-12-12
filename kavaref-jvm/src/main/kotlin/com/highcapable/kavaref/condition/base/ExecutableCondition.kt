@@ -132,6 +132,9 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
     /** @see Executable.getAnnotatedParameterTypes */
     val annotatedParameterTypesNot = mutableListOf<Set<Any>>()
 
+    /** @see Executable.getAnnotatedParameterTypes */
+    var annotatedParameterTypesCondition: ((List<AnnotatedType>) -> Boolean)? = null
+
     /** @see Executable.getAnnotatedExceptionTypes */
     val annotatedExceptionTypes = mutableListOf<Set<Any>>()
 
@@ -277,6 +280,16 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         this.genericParametersCondition = condition
     }
 
+    /** @see Executable.getGenericParameterTypes */
+    open fun emptyGenericParameters() = apply {
+        emptyConditions += EMPTY_GENERIC_PARAMETERS
+    }
+
+    /** @see Executable.getGenericParameterTypes */
+    open fun emptyGenericParametersNot() = apply {
+        emptyConditions += EMPTY_GENERIC_PARAMETERS_NOT
+    }
+
     /** @see Executable.isVarArgs */
     open fun isVarArgs(isVarArgs: Boolean) = apply {
         this.isVarArgs = isVarArgs
@@ -342,6 +355,11 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         this.annotatedParameterTypesNot.addAll(types)
     }
 
+    /** @see Executable.getAnnotatedParameterTypes */
+    open fun annotatedParameterTypes(condition: (List<AnnotatedType>) -> Boolean) = apply {
+        this.annotatedParameterTypesCondition = condition
+    }
+
     /** @see Executable.getAnnotatedExceptionTypes */
     open fun annotatedExceptionTypes(vararg types: Set<Any>) = apply {
         this.annotatedExceptionTypes.addAll(types)
@@ -392,6 +410,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             it.annotatedReceiverTypeCondition = annotatedReceiverTypeCondition
             it.annotatedParameterTypes.addAll(annotatedParameterTypes)
             it.annotatedParameterTypesNot.addAll(annotatedParameterTypesNot)
+            it.annotatedParameterTypesCondition = annotatedParameterTypesCondition
             it.annotatedExceptionTypes.addAll(annotatedExceptionTypes)
             it.annotatedExceptionTypesNot.addAll(annotatedExceptionTypesNot)
             it.annotatedExceptionTypesCondition = annotatedExceptionTypesCondition
@@ -487,6 +506,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
                 annotatedParameterTypesNot.clear()
                 annotatedParameterTypesNot.addAll(it)
             }
+            condition.annotatedParameterTypesCondition?.let { annotatedParameterTypesCondition = it }
             condition.annotatedExceptionTypes.takeIf { it.isNotEmpty() }?.let {
                 annotatedExceptionTypes.clear()
                 annotatedExceptionTypes.addAll(it)
@@ -532,6 +552,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             ANNOTATED_RECEIVER_TYPE_CONDITION to annotatedReceiverTypeCondition,
             ANNOTATED_PARAMETER_TYPES to annotatedParameterTypes,
             ANNOTATED_PARAMETER_TYPES_NOT to annotatedParameterTypesNot,
+            ANNOTATED_PARAMETER_TYPES_CONDITION to annotatedParameterTypesCondition,
             ANNOTATED_EXCEPTION_TYPES to annotatedExceptionTypes,
             ANNOTATED_EXCEPTION_TYPES_NOT to annotatedExceptionTypesNot,
             ANNOTATED_EXCEPTION_TYPES_CONDITION to annotatedExceptionTypesCondition,
@@ -540,7 +561,9 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             EMPTY_EXCEPTION_TYPES to emptyConditionOf(EMPTY_EXCEPTION_TYPES),
             EMPTY_EXCEPTION_TYPES_NOT to emptyConditionOf(EMPTY_EXCEPTION_TYPES_NOT),
             EMPTY_GENERIC_EXCEPTION_TYPES to emptyConditionOf(EMPTY_GENERIC_EXCEPTION_TYPES),
-            EMPTY_GENERIC_EXCEPTION_TYPES_NOT to emptyConditionOf(EMPTY_GENERIC_EXCEPTION_TYPES_NOT)
+            EMPTY_GENERIC_EXCEPTION_TYPES_NOT to emptyConditionOf(EMPTY_GENERIC_EXCEPTION_TYPES_NOT),
+            EMPTY_GENERIC_PARAMETERS to emptyConditionOf(EMPTY_GENERIC_PARAMETERS),
+            EMPTY_GENERIC_PARAMETERS_NOT to emptyConditionOf(EMPTY_GENERIC_PARAMETERS_NOT)
         )
 
     companion object {
@@ -575,6 +598,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         const val ANNOTATED_RECEIVER_TYPE_CONDITION = "annotatedReceiverTypeCondition"
         const val ANNOTATED_PARAMETER_TYPES = "annotatedParameterTypes"
         const val ANNOTATED_PARAMETER_TYPES_NOT = "annotatedParameterTypesNot"
+        const val ANNOTATED_PARAMETER_TYPES_CONDITION = "annotatedParameterTypesCondition"
         const val ANNOTATED_EXCEPTION_TYPES = "annotatedExceptionTypes"
         const val ANNOTATED_EXCEPTION_TYPES_NOT = "annotatedExceptionTypesNot"
         const val ANNOTATED_EXCEPTION_TYPES_CONDITION = "annotatedExceptionTypesCondition"
@@ -584,5 +608,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         const val EMPTY_EXCEPTION_TYPES_NOT = "emptyExceptionTypesNot"
         const val EMPTY_GENERIC_EXCEPTION_TYPES = "emptyGenericExceptionTypes"
         const val EMPTY_GENERIC_EXCEPTION_TYPES_NOT = "emptyGenericExceptionTypesNot"
+        const val EMPTY_GENERIC_PARAMETERS = "emptyGenericParameters"
+        const val EMPTY_GENERIC_PARAMETERS_NOT = "emptyGenericParametersNot"
     }
 }

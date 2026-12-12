@@ -119,6 +119,7 @@ internal abstract class ResolveMemberPlan<T : Any, M : Member>(
         }
         .filterEmpty(context, condition, MemberCondition.EMPTY_ANNOTATIONS, MemberCondition.EMPTY_ANNOTATIONS_NOT) { it.declaredAnnotations.size }
         .filter(context, MemberCondition.GENERIC_STRING, condition.genericString) { key, value -> value.genericString == key }
+        .filterCondition(context, MemberCondition.GENERIC_STRING_CONDITION, condition.genericStringCondition) { key, value -> key(value.genericString) }
 
     protected fun <T : Any, R : Any> Sequence<T>.filter(
         context: ResolveContext,

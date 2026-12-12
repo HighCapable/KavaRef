@@ -249,6 +249,16 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         this.genericParametersCondition = condition
     }
 
+    /** @see Executable.getGenericParameterTypes */
+    open fun emptyGenericParameters() = apply {
+        emptyConditions += EMPTY_GENERIC_PARAMETERS
+    }
+
+    /** @see Executable.getGenericParameterTypes */
+    open fun emptyGenericParametersNot() = apply {
+        emptyConditions += EMPTY_GENERIC_PARAMETERS_NOT
+    }
+
     /** @see Executable.isVarArgs */
     open fun isVarArgs(isVarArgs: Boolean) = apply {
         this.isVarArgs = isVarArgs
@@ -400,7 +410,9 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
             EMPTY_EXCEPTION_TYPES to emptyConditionOf(EMPTY_EXCEPTION_TYPES),
             EMPTY_EXCEPTION_TYPES_NOT to emptyConditionOf(EMPTY_EXCEPTION_TYPES_NOT),
             EMPTY_GENERIC_EXCEPTION_TYPES to emptyConditionOf(EMPTY_GENERIC_EXCEPTION_TYPES),
-            EMPTY_GENERIC_EXCEPTION_TYPES_NOT to emptyConditionOf(EMPTY_GENERIC_EXCEPTION_TYPES_NOT)
+            EMPTY_GENERIC_EXCEPTION_TYPES_NOT to emptyConditionOf(EMPTY_GENERIC_EXCEPTION_TYPES_NOT),
+            EMPTY_GENERIC_PARAMETERS to emptyConditionOf(EMPTY_GENERIC_PARAMETERS),
+            EMPTY_GENERIC_PARAMETERS_NOT to emptyConditionOf(EMPTY_GENERIC_PARAMETERS_NOT)
         )
 
     companion object {
@@ -433,5 +445,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         const val EMPTY_EXCEPTION_TYPES_NOT = "emptyExceptionTypesNot"
         const val EMPTY_GENERIC_EXCEPTION_TYPES = "emptyGenericExceptionTypes"
         const val EMPTY_GENERIC_EXCEPTION_TYPES_NOT = "emptyGenericExceptionTypesNot"
+        const val EMPTY_GENERIC_PARAMETERS = "emptyGenericParameters"
+        const val EMPTY_GENERIC_PARAMETERS_NOT = "emptyGenericParametersNot"
     }
 }

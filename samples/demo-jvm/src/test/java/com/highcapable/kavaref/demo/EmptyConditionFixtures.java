@@ -27,6 +27,10 @@ import java.lang.annotation.RetentionPolicy;
 @SuppressWarnings("ALL")
 public class EmptyConditionFixtures {
 
+    public enum Choice {
+        FIRST, SECOND
+    }
+
     @Retention(RetentionPolicy.RUNTIME)
     public @interface Marker {
     }

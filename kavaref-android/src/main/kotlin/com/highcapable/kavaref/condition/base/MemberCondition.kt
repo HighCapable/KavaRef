@@ -187,6 +187,12 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
      */
     var genericString: String? = null
 
+    /**
+     * @see Executable.toGenericString
+     * @see Field.toGenericString
+     */
+    var genericStringCondition: ((String) -> Boolean)? = null
+
     /** @see Member.getName */
     open fun name(name: String) = apply {
         this.name = name
@@ -270,6 +276,14 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
     }
 
     /**
+     * @see Executable.toGenericString
+     * @see Field.toGenericString
+     */
+    open fun genericString(condition: (String) -> Boolean) = apply {
+        this.genericStringCondition = condition
+    }
+
+    /**
      * Enables superclass mode for this condition only.
      *
      * It does not affect other conditions created from the same scope.
@@ -323,6 +337,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         newSelf.annotationsCondition = annotationsCondition
         newSelf.annotationsByTypeCondition = annotationsByTypeCondition
         newSelf.genericString = genericString
+        newSelf.genericStringCondition = genericStringCondition
         newSelf.superclassMode = superclassMode
         newSelf.superclassFilter = superclassFilter
         newSelf.emptyConditions.addAll(emptyConditions)
@@ -368,6 +383,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         other.annotationsCondition?.let { annotationsCondition = it }
         other.annotationsByTypeCondition?.let { annotationsByTypeCondition = it }
         other.genericString?.let { genericString = it }
+        other.genericStringCondition?.let { genericStringCondition = it }
         superclassMode = maxOf(superclassMode, other.superclassMode)
         other.superclassFilter?.let { superclassFilter = it }
         emptyConditions.addAll(other.emptyConditions)
@@ -412,6 +428,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         EMPTY_ANNOTATIONS to emptyConditionOf(EMPTY_ANNOTATIONS),
         EMPTY_ANNOTATIONS_NOT to emptyConditionOf(EMPTY_ANNOTATIONS_NOT),
         GENERIC_STRING to genericString,
+        GENERIC_STRING_CONDITION to genericStringCondition,
         SUPERCLASS_FILTER to superclassFilter
     )
 
@@ -439,6 +456,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
         const val EMPTY_ANNOTATIONS = "emptyAnnotations"
         const val EMPTY_ANNOTATIONS_NOT = "emptyAnnotationsNot"
         const val GENERIC_STRING = "genericString"
+        const val GENERIC_STRING_CONDITION = "genericStringCondition"
         const val SUPERCLASS_FILTER = "superclassFilter"
     }
 

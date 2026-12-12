@@ -81,14 +81,14 @@ class ExecutableConditionDetector : Detector(), Detector.UastScanner {
             "exceptionTypes" to "emptyExceptionTypes",
             "exceptionTypesNot" to "emptyExceptionTypesNot",
             "genericExceptionTypes" to "emptyGenericExceptionTypes",
-            "genericExceptionTypesNot" to "emptyGenericExceptionTypesNot"
+            "genericExceptionTypesNot" to "emptyGenericExceptionTypesNot",
+            "genericParameters" to "emptyGenericParameters",
+            "genericParametersNot" to "emptyGenericParametersNot"
         )
 
         private val NO_OP_EMPTY_ARGUMENTS_FUNCTIONS = setOf(
             "modifiers",
             "modifiersNot",
-            "genericParameters",
-            "genericParametersNot",
             "parameterAnnotations",
             "parameterAnnotationsNot"
         )

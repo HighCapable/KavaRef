@@ -127,6 +127,9 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Member>(
         .filterCondition(context, ExecutableCondition.GENERIC_PARAMETERS_CONDITION, condition.genericParametersCondition) { key, value ->
             key(value.genericParameterTypes.toList())
         }
+        .filterEmpty(context, condition, ExecutableCondition.EMPTY_GENERIC_PARAMETERS, ExecutableCondition.EMPTY_GENERIC_PARAMETERS_NOT) {
+            it.genericParameterTypes.size
+        }
         .filter(context, ExecutableCondition.IS_VAR_ARGS, condition.isVarArgs) { key, value -> value.isVarArgs == key }
         .filter(context, ExecutableCondition.IS_VAR_ARGS_NOT, condition.isVarArgsNot) { key, value -> value.isVarArgs != key }
         .filter(context, ExecutableCondition.PARAMETER_ANNOTATIONS, condition.parameterAnnotations) { key, value ->

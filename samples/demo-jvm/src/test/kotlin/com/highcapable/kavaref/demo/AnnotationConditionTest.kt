@@ -296,6 +296,45 @@ class AnnotationConditionTest {
     }
 
     @Test
+    fun annotatedParameterPredicatesMatchTypeUseAnnotationsInParameterOrder() {
+        val first = AnnotationConditionFixtures.FirstType::class.java
+        val second = AnnotationConditionFixtures.SecondType::class.java
+        val marked: (List<AnnotatedType>) -> Boolean = { types ->
+            types.size == 2 && types[0].isAnnotationPresent(first) && types[1].isAnnotationPresent(second)
+        }
+
+        assertEquals(listOf("typeAnnotatedParameters"), names { annotatedParameterTypes(marked) })
+        assertTrue(names { annotatedParameterTypes(setOf(second), setOf(first)); annotatedParameterTypes(marked) }.isEmpty())
+        assertTrue(names { annotatedParameterTypesNot(setOf(first), setOf(second)); annotatedParameterTypes(marked) }.isEmpty())
+    }
+
+    @Test
+    fun constructorParameterPredicatesKeepUnannotatedPositionsAndEmptyListsAcrossCopiesAndMerges() {
+        val constructors = AnnotationConditionFixtures.TypeAnnotatedConstructors::class.resolve()
+        val original = ConstructorCondition<AnnotationConditionFixtures.TypeAnnotatedConstructors>().annotatedParameterTypes { types ->
+            types.size == 3 && types[0].isAnnotationPresent(AnnotationConditionFixtures.FirstType::class.java) &&
+                types[1].type == Int::class.javaPrimitiveType && types[1].annotations.isEmpty() &&
+                types[2].isAnnotationPresent(AnnotationConditionFixtures.SecondType::class.java)
+        }
+        val merged = original.copy()
+        assertEquals(listOf(3), constructors.constructor(merged.copy()).map { it.self.parameterCount })
+
+        merged mergeWith ConstructorCondition<AnnotationConditionFixtures.TypeAnnotatedConstructors>().annotatedParameterTypes { it.isEmpty() }
+        assertEquals(listOf(0), constructors.constructor(merged).map { it.self.parameterCount })
+        assertEquals(listOf(3), constructors.constructor(original).map { it.self.parameterCount })
+    }
+
+    @Test
+    fun annotatedParameterPredicateFailuresRejectCandidatesAndReportTheCause() {
+        val failure = assertThrows(NoSuchMethodException::class.java) {
+            resolver.method { name = "none"; annotatedParameterTypes { error("parameter type failed") } }
+        }
+
+        assertTrue(failure.message.orEmpty().contains("parameter type failed"))
+        assertTrue(resolver.optional(silent = true).constructor { annotatedParameterTypes { error("parameter type failed") } }.isEmpty())
+    }
+
+    @Test
     fun annotatedExceptionTypesMatchExactAnnotationsByPosition() {
         assertEquals(listOf("typeAnnotatedExceptions"), names { annotatedExceptionTypes(setOf(AnnotationConditionFixtures.FirstType::class)) })
         assertEquals(emptyList<String>(), names { annotatedExceptionTypes(setOf(AnnotationConditionFixtures.SecondType::class)) })

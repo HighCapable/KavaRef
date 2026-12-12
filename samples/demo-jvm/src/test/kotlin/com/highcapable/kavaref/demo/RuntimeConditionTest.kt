@@ -24,6 +24,7 @@ package com.highcapable.kavaref.demo
 import com.highcapable.kavaref.KavaRef
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.MethodCondition
+import com.highcapable.kavaref.condition.extension.mergeWith
 import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.runtime.KavaRefRuntime
 import org.junit.Assert.assertEquals
@@ -39,6 +40,39 @@ import java.lang.reflect.ParameterizedType
 class RuntimeConditionTest {
 
     private val resolver = RuntimeConditionFixtures::class.resolve()
+
+    @Test
+    fun genericStringPredicatesReadNativeMemberSignatures() {
+        val field = RuntimeConditionFixtures::class.java.getDeclaredField("items")
+        val method = TypeMatcherFixtures::class.java.getDeclaredMethod("variable", Any::class.java)
+        val constructor = TypeMatcherFixtures::class.java.getDeclaredConstructor(Any::class.java, Int::class.javaPrimitiveType)
+        val target = TypeMatcherFixtures::class.resolve()
+
+        assertEquals(field, resolver.field { genericString { it == field.toGenericString() } }.single().self)
+        assertEquals(method, target.method { genericString { it == method.toGenericString() } }.single().self)
+        assertEquals(constructor, target.constructor { genericString { it == constructor.toGenericString() } }.single().self)
+    }
+
+    @Test
+    fun genericStringPredicatesCombineWithFixedSignaturesAcrossCopiesAndMerges() {
+        val signature = RuntimeConditionFixtures::class.java.getDeclaredMethod("staticValue").toGenericString()
+        val original = MethodCondition<RuntimeConditionFixtures>().genericString(signature).genericString { "instanceValue" in it }
+        val merged = original.copy()
+        merged mergeWith MethodCondition<RuntimeConditionFixtures>().genericString { "staticValue" in it }
+
+        assertEquals(listOf("staticValue"), resolver.method(merged).map { it.self.name })
+        assertTrue(resolver.optional(silent = true).method(original.copy()).isEmpty())
+    }
+
+    @Test
+    fun genericStringPredicateFailuresRejectCandidatesAndReportTheCause() {
+        val failure = assertThrows(NoSuchFieldException::class.java) {
+            resolver.field { name = "items"; genericString { error("signature failed") } }
+        }
+
+        assertTrue(failure.message.orEmpty().contains("signature failed"))
+        assertTrue(resolver.optional(silent = true).constructor { genericString { error("signature failed") } }.isEmpty())
+    }
 
     @Test
     fun conditionExceptionIsNotMatched() {

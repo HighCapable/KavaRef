@@ -85,6 +85,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun emptyAnnotations() = apply { super.emptyAnnotations() }
     override fun emptyAnnotationsNot() = apply { super.emptyAnnotationsNot() }
     override fun genericString(genericString: String) = apply { super.genericString(genericString) }
+    override fun genericString(condition: (String) -> Boolean) = apply { super.genericString(condition) }
 
     override fun parameters(vararg types: Any) = apply { super.parameters(*types) }
     override fun parametersNot(vararg types: Any) = apply { super.parametersNot(*types) }
@@ -112,6 +113,8 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun genericParameters(vararg types: TypeMatcher) = apply { super.genericParameters(*types) }
     override fun genericParametersNot(vararg types: TypeMatcher) = apply { super.genericParametersNot(*types) }
     override fun genericParameters(condition: (List<Type>) -> Boolean) = apply { super.genericParameters(condition) }
+    override fun emptyGenericParameters() = apply { super.emptyGenericParameters() }
+    override fun emptyGenericParametersNot() = apply { super.emptyGenericParametersNot() }
     override fun isVarArgs(isVarArgs: Boolean) = apply { super.isVarArgs(isVarArgs) }
     override fun isVarArgsNot(isVarArgs: Boolean) = apply { super.isVarArgsNot(isVarArgs) }
     override fun parameterAnnotations(vararg annotations: Set<Any>) = apply { super.parameterAnnotations(*annotations) }
@@ -125,6 +128,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     override fun annotatedReceiverType(condition: (AnnotatedType?) -> Boolean) = apply { super.annotatedReceiverType(condition) }
     override fun annotatedParameterTypes(vararg types: Set<Any>) = apply { super.annotatedParameterTypes(*types) }
     override fun annotatedParameterTypesNot(vararg types: Set<Any>) = apply { super.annotatedParameterTypesNot(*types) }
+    override fun annotatedParameterTypes(condition: (List<AnnotatedType>) -> Boolean) = apply { super.annotatedParameterTypes(condition) }
     override fun annotatedExceptionTypes(vararg types: Set<Any>) = apply { super.annotatedExceptionTypes(*types) }
     override fun annotatedExceptionTypesNot(vararg types: Set<Any>) = apply { super.annotatedExceptionTypesNot(*types) }
     override fun annotatedExceptionTypes(condition: (List<AnnotatedType>) -> Boolean) = apply { super.annotatedExceptionTypes(condition) }

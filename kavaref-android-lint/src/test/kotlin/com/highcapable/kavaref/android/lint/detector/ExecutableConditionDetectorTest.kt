@@ -67,6 +67,8 @@ class ExecutableConditionDetectorTest {
                 open fun emptyGenericExceptionTypesNot() = this
                 open fun genericParameters(vararg types: Any) = this
                 open fun genericParametersNot(vararg types: Any) = this
+                open fun emptyGenericParameters() = this
+                open fun emptyGenericParametersNot() = this
                 open fun parameterAnnotations(vararg annotations: Set<Any>) = this
                 open fun parameterAnnotationsNot(vararg annotations: Set<Any>) = this
             }
@@ -179,7 +181,6 @@ class ExecutableConditionDetectorTest {
 
                     fun configure(condition: MethodCondition) {
                         condition.parameterAnnotations()
-                        condition.genericParameters()
                         condition.modifiers()
                     }
                     """.trimIndent()
@@ -192,13 +193,10 @@ class ExecutableConditionDetectorTest {
                 src/test/pkg/test.kt:6: Warning: parameterAnnotations() without arguments adds no condition [EmptyConditionArguments]
                     condition.parameterAnnotations()
                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/test.kt:7: Warning: genericParameters() without arguments adds no condition [EmptyConditionArguments]
-                    condition.genericParameters()
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                src/test/pkg/test.kt:8: Warning: modifiers() without arguments adds no condition [EmptyConditionArguments]
+                src/test/pkg/test.kt:7: Warning: modifiers() without arguments adds no condition [EmptyConditionArguments]
                     condition.modifiers()
                     ~~~~~~~~~~~~~~~~~~~~~
-                0 errors, 3 warnings
+                0 errors, 2 warnings
                 """.trimIndent()
             )
             .expectFixDiffs(
@@ -208,9 +206,6 @@ class ExecutableConditionDetectorTest {
                 -    condition.parameterAnnotations()
                 Fix for src/test/pkg/test.kt line 7: Delete Call Expression:
                 @@ -7 +6,0 @@
-                -    condition.genericParameters()
-                Fix for src/test/pkg/test.kt line 8: Delete Call Expression:
-                @@ -8 +7,0 @@
                 -    condition.modifiers()
                 """.trimIndent()
             )
@@ -234,6 +229,7 @@ class ExecutableConditionDetectorTest {
                         .typeParameters().typeParametersNot()
                         .exceptionTypes().exceptionTypesNot()
                         .genericExceptionTypes().genericExceptionTypesNot()
+                        .genericParameters().genericParametersNot()
                         .annotations().annotationsNot()
                     """.trimIndent()
                 ),
@@ -249,6 +245,7 @@ class ExecutableConditionDetectorTest {
                                 .typeParameters().typeParametersNot()
                                 .exceptionTypes().exceptionTypesNot()
                                 .genericExceptionTypes().genericExceptionTypesNot()
+                                .genericParameters().genericParametersNot()
                                 .annotations().annotationsNot();
                         }
                     }
@@ -257,7 +254,7 @@ class ExecutableConditionDetectorTest {
             )
             .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
-            .expectWarningCount(20)
+            .expectWarningCount(24)
             .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
                 fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
             }
@@ -275,6 +272,7 @@ class ExecutableConditionDetectorTest {
                             .emptyTypeParameters().emptyTypeParametersNot()
                             .emptyExceptionTypes().emptyExceptionTypesNot()
                             .emptyGenericExceptionTypes().emptyGenericExceptionTypesNot()
+                            .emptyGenericParameters().emptyGenericParametersNot()
                             .emptyAnnotations().emptyAnnotationsNot();
                     }
                 }
@@ -289,6 +287,7 @@ class ExecutableConditionDetectorTest {
                     .emptyTypeParameters().emptyTypeParametersNot()
                     .emptyExceptionTypes().emptyExceptionTypesNot()
                     .emptyGenericExceptionTypes().emptyGenericExceptionTypesNot()
+                    .emptyGenericParameters().emptyGenericParametersNot()
                     .emptyAnnotations().emptyAnnotationsNot()
                 """.trimIndent()
             ).sorted(),
@@ -363,7 +362,6 @@ class ExecutableConditionDetectorTest {
                     import com.highcapable.kavaref.condition.base.ExecutableCondition
 
                     fun configure(condition: ExecutableCondition) = condition
-                        .genericParameters().genericParametersNot()
                         .parameterAnnotations().parameterAnnotationsNot()
                         .modifiers().modifiersNot()
                         .name("target")
@@ -377,9 +375,8 @@ class ExecutableConditionDetectorTest {
 
                     public class JavaCaller {
                         public ExecutableCondition configure(ExecutableCondition condition) {
-                            return condition.genericParameters().genericParametersNot()
-                                .parameterAnnotations().parameterAnnotationsNot()
-                        .modifiers().modifiersNot().name("target");
+                            return condition.parameterAnnotations().parameterAnnotationsNot()
+                                .modifiers().modifiersNot().name("target");
                         }
                     }
                     """.trimIndent()
@@ -387,7 +384,7 @@ class ExecutableConditionDetectorTest {
             )
             .issues(ExecutableConditionDetector.EMPTY_CONDITION_ARGUMENTS_ISSUE)
             .run()
-            .expectWarningCount(12)
+            .expectWarningCount(8)
             .applyFixes({ _, fixes -> fixes.single() }) { _, _, contents ->
                 fixedSources += contents!!.toString(Charsets.UTF_8).trimIndent()
             }
@@ -450,6 +447,7 @@ class ExecutableConditionDetectorTest {
                         condition.emptyTypeParameters().emptyTypeParametersNot()
                         condition.emptyExceptionTypes().emptyExceptionTypesNot()
                         condition.emptyGenericExceptionTypes().emptyGenericExceptionTypesNot()
+                        condition.emptyGenericParameters().emptyGenericParametersNot()
                         other.parameters().modifiers()
                     }
                     """.trimIndent()
@@ -501,7 +499,7 @@ class ExecutableConditionDetectorTest {
                     fun nextCondition(): ExecutableCondition = error("effect")
                     fun configure(condition: ExecutableCondition) {
                         nextCondition().modifiers()
-                        val retained = nextCondition().genericParametersNot()
+                        val retained = nextCondition().parameterAnnotationsNot()
                         condition.modifiersNot(); condition.name("target")
                     }
                     fun result(condition: ExecutableCondition) = condition.parameterAnnotationsNot()
@@ -517,7 +515,7 @@ class ExecutableConditionDetectorTest {
                         public ExecutableCondition nextCondition() { throw new IllegalStateException("effect"); }
                         public ExecutableCondition configure(ExecutableCondition condition) {
                             nextCondition().modifiers();
-                            ExecutableCondition retained = nextCondition().genericParametersNot();
+                            ExecutableCondition retained = nextCondition().parameterAnnotationsNot();
                             condition.modifiersNot(); condition.name("target");
                             return condition.parameterAnnotationsNot();
                         }
@@ -586,7 +584,7 @@ class ExecutableConditionDetectorTest {
                             modifiersNot()
                         }
                         result {
-                            genericParametersNot()
+                            parameterAnnotationsNot()
                         }
                     }
                     """.trimIndent()
@@ -619,8 +617,8 @@ class ExecutableConditionDetectorTest {
 
                     fun configure(condition: ExecutableCondition) {
                         condition.apply {
-                            genericParametersNot().parameters(String::class.java)
-                            genericParametersNot().name("target")
+                            parameterAnnotationsNot().parameters(String::class.java)
+                            parameterAnnotationsNot().name("target")
                         }
                     }
                     """.trimIndent()

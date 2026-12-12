@@ -79,6 +79,7 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
     override fun emptyAnnotations() = apply { super.emptyAnnotations() }
     override fun emptyAnnotationsNot() = apply { super.emptyAnnotationsNot() }
     override fun genericString(genericString: String) = apply { super.genericString(genericString) }
+    override fun genericString(condition: (String) -> Boolean) = apply { super.genericString(condition) }
 
     override fun superclass() = apply { super.superclass() }
     override fun superclass(interfaces: Boolean) = apply { super.superclass(interfaces) }

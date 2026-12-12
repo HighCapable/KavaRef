@@ -55,6 +55,17 @@ class EmptyConditionInstrumentedTest {
     }
 
     @Test
+    fun emptyGenericParametersDistinguishEmptyAndNonEmptySignatures() {
+        val constructors = AnnotationConditionFixtures::class.resolve()
+
+        assertEquals(listOf("annotated", "plain", "throwing", "throwingGeneric"), names { emptyGenericParameters() })
+        assertEquals(listOf("generic"), names { emptyGenericParametersNot() })
+        assertTrue(names { emptyGenericParameters(); emptyGenericParametersNot() }.isEmpty())
+        assertEquals(listOf(0), constructors.constructor { emptyGenericParameters() }.map { it.self.parameterTypes.size })
+        assertEquals(listOf(3), constructors.constructor { emptyGenericParametersNot() }.map { it.self.parameterTypes.size })
+    }
+
+    @Test
     fun exceptionPredicatesDistinguishTypeVariablesFromErasedClasses() {
         val erased = names { exceptionTypes { it.singleOrNull() == Exception::class.java } }
         val concrete = names { genericExceptionTypes { it.singleOrNull() == Exception::class.java } }
