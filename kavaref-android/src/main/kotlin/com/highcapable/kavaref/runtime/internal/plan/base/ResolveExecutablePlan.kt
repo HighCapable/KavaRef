@@ -183,8 +183,7 @@ internal abstract class ResolveExecutablePlan<T : Any, M : Member>(
         else -> error("Unsupported member type: $this")
     }
 
-    protected val M.parameterCount get() = when {
-        AndroidVersion.isAtLeast(AndroidVersion.O) -> (this as Executable).parameterCount
-        else -> parameterTypes.size
-    }
+    protected val M.parameterCount get() = AndroidVersion.requireOrNull(AndroidVersion.O, null) {
+        (this as Executable).parameterCount
+    } ?: parameterTypes.size
 }

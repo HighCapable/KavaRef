@@ -19,7 +19,7 @@
  *
  * This file is created by fankes on 2025/5/16.
  */
-@file:Suppress("unused", "DuplicatedCode")
+@file:Suppress("unused", "DuplicatedCode", "NewApi")
 
 package com.highcapable.kavaref.condition
 
@@ -61,9 +61,15 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     var isBridgeNot: Boolean? = null
 
     /** @see Method.isDefault */
+    @RequiresApi(AndroidVersion.N)
+    @get:RequiresApi(AndroidVersion.N)
+    @set:RequiresApi(AndroidVersion.N)
     var isDefault: Boolean? = null
 
     /** @see Method.isDefault */
+    @RequiresApi(AndroidVersion.N)
+    @get:RequiresApi(AndroidVersion.N)
+    @set:RequiresApi(AndroidVersion.N)
     var isDefaultNot: Boolean? = null
 
     /** @see Method.getDefaultValue */
@@ -158,11 +164,13 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
     }
 
     /** @see Method.isDefault */
+    @RequiresApi(AndroidVersion.N)
     fun isDefault(isDefault: Boolean) = apply {
         this.isDefault = isDefault
     }
 
     /** @see Method.isDefault */
+    @RequiresApi(AndroidVersion.N)
     fun isDefaultNot(isDefault: Boolean) = apply {
         this.isDefaultNot = isDefault
     }

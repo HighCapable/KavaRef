@@ -19,6 +19,8 @@
  *
  * This file is created by fankes on 2026/12/8.
  */
+@file:Suppress("NewApi")
+
 package com.highcapable.kavaref.runtime.internal.plan
 
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
@@ -65,12 +67,8 @@ internal class ResolveMethodPlan<T : Any>(
         }
         .filter(context, MethodCondition.IS_BRIDGE, condition.isBridge) { key, value -> value.isBridge == key }
         .filter(context, MethodCondition.IS_BRIDGE_NOT, condition.isBridgeNot) { key, value -> value.isBridge != key }
-        .filter(context, MethodCondition.IS_DEFAULT, condition.isDefault) { key, value ->
-            (AndroidVersion.isAtLeast(AndroidVersion.N) && value.isDefault) == key
-        }
-        .filter(context, MethodCondition.IS_DEFAULT_NOT, condition.isDefaultNot) { key, value ->
-            (AndroidVersion.isAtLeast(AndroidVersion.N) && value.isDefault) != key
-        }
+        .filterCondition(context, MethodCondition.IS_DEFAULT, condition.isDefault) { key, value -> value.requireDefault == key }
+        .filterCondition(context, MethodCondition.IS_DEFAULT_NOT, condition.isDefaultNot) { key, value -> value.requireDefault != key }
         .filter(context, MethodCondition.DEFAULT_VALUE, condition.defaultValue) { key, value ->
             // The default value of an annotation method can be an array, compare its content instead of its reference.
             arrayOf(value.defaultValue).contentDeepEquals(arrayOf(key))
@@ -79,4 +77,8 @@ internal class ResolveMethodPlan<T : Any>(
             key(value.defaultValue)
         }
         .toList()
+
+    private val Method.requireDefault get() = AndroidVersion.requireOrNull(AndroidVersion.N, null) {
+        isDefault
+    } ?: error("isDefault requires Android API 24 or later.")
 }

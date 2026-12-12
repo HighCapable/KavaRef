@@ -37,6 +37,7 @@ import com.highcapable.kavaref.extension.isTransient
 import com.highcapable.kavaref.extension.isVolatile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,13 +80,23 @@ class ModifiersConditionInstrumentedTest {
 
     @Test
     @SdkSuppress(maxSdkVersion = 23)
-    fun defaultMethodConditionsReadFalseBelowApi24() {
-        val comparator = Comparator::class.resolve()
+    fun defaultMethodConditionsReportApi24Requirement() {
+        listOf(true, false).forEach { expected ->
+            val comparator = Comparator::class.resolve()
+            val failure = assertThrows(NoSuchMethodException::class.java) {
+                comparator.method { name = "compare"; isDefault = expected }
+            }
+            val notFailure = assertThrows(NoSuchMethodException::class.java) {
+                comparator.method { name = "compare"; isDefaultNot = expected }
+            }
 
-        assertEquals(listOf("compare"), comparator.method { name = "compare"; isDefault = false }.map { it.self.name })
-        assertEquals(listOf("compare"), comparator.method { name = "compare"; isDefaultNot = true }.map { it.self.name })
-        assertTrue(comparator.optional(silent = true).method { name = "compare"; isDefault = true }.isEmpty())
-        assertTrue(comparator.optional(silent = true).method { name = "compare"; isDefaultNot = false }.isEmpty())
+            listOf(failure, notFailure).forEach {
+                val message = it.message.orEmpty()
+                assertTrue(message, message.contains("java.lang.IllegalStateException: isDefault requires Android API 24 or later."))
+            }
+            assertTrue(comparator.optional(silent = true).method { name = "compare"; isDefault(expected) }.isEmpty())
+            assertTrue(comparator.optional(silent = true).method { name = "compare"; isDefaultNot(expected) }.isEmpty())
+        }
     }
 
     @Test

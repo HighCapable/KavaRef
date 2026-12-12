@@ -113,10 +113,9 @@ internal abstract class ResolveMemberPlan<T : Any, M : Member>(
         }
         .filterCondition(context, MemberCondition.ANNOTATIONS_BY_TYPE_CONDITION, condition.annotationsByTypeCondition) { key, value ->
             val type = ResolveMatching.annotationClass(key.first, context)
-            type != null && key.second(
-                if (AndroidVersion.isAtLeast(AndroidVersion.N)) value.getDeclaredAnnotationsByType(type).toList()
-                else error("getDeclaredAnnotationsByType requires Android API 24 or later.")
-            )
+            type != null && key.second(AndroidVersion.requireOrNull(AndroidVersion.N, null) {
+                value.getDeclaredAnnotationsByType(type).toList()
+            } ?: error("getDeclaredAnnotationsByType requires Android API 24 or later."))
         }
         .filterEmpty(context, condition, MemberCondition.EMPTY_ANNOTATIONS, MemberCondition.EMPTY_ANNOTATIONS_NOT) { it.declaredAnnotations.size }
         .filter(context, MemberCondition.GENERIC_STRING, condition.genericString) { key, value -> value.genericString == key }
