@@ -23,6 +23,7 @@
 
 package com.highcapable.kavaref.runtime.internal.plan.base
 
+import androidx.annotation.RestrictTo
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
 import com.highcapable.kavaref.condition.base.MemberCondition
 import com.highcapable.kavaref.condition.type.Modifiers
@@ -41,6 +42,7 @@ import java.lang.reflect.Modifier
  * @param condition the member conditions to interpret.
  * @param configuration the shared configuration, which must not be null.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class ResolveMemberPlan<T : Any, M : Member>(
     protected open val condition: MemberCondition<M, *, T>,
     configuration: MemberCondition.Configuration<T>?

@@ -57,6 +57,7 @@ enum class Modifiers(private val mod: Int) {
          * @param modifier the modifier bitmask to check against.
          * @return [Set]<[Modifiers]>
          */
+        @JvmStatic
         fun matching(modifier: Int) = entries.filter { it.matches(modifier) }.toSet()
     }
 }

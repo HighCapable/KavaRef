@@ -21,6 +21,7 @@
  */
 package com.highcapable.kavaref.runtime.internal.plan
 
+import androidx.annotation.RestrictTo
 import com.highcapable.kavaref.condition.FieldCondition
 import com.highcapable.kavaref.condition.base.MemberCondition
 import com.highcapable.kavaref.runtime.internal.ResolveContext
@@ -33,6 +34,7 @@ import java.lang.reflect.Field
  * @param condition the field conditions to interpret.
  * @param configuration the shared configuration, which must not be null.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ResolveFieldPlan<T : Any>(
     override val condition: FieldCondition<T>,
     configuration: MemberCondition.Configuration<T>?

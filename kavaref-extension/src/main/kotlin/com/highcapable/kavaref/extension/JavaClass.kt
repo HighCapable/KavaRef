@@ -188,6 +188,7 @@ object ClassLoaderProvider {
      * If null, the [ClassLoader] that loaded KavaRef will be used.
      */
     @Volatile
+    @JvmStatic
     var classLoader: ClassLoader? = null
 }
 
@@ -327,6 +328,7 @@ abstract class LazyClass<T : Any> private constructor(
         loader: ClassLoaderInitializer?
     ) : LazyClass<T>(classDefinition, initialize, loader) {
 
+        @JvmSynthetic
         operator fun getValue(thisRef: Any?, property: KProperty<*>) = nonNull
     }
 
@@ -342,6 +344,7 @@ abstract class LazyClass<T : Any> private constructor(
         loader: ClassLoaderInitializer?
     ) : LazyClass<T>(classDefinition, initialize, loader) {
 
+        @JvmSynthetic
         operator fun getValue(thisRef: Any?, property: KProperty<*>) = nullable
     }
 }

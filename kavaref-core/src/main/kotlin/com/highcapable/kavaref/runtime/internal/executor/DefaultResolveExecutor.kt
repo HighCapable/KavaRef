@@ -21,6 +21,7 @@
  */
 package com.highcapable.kavaref.runtime.internal.executor
 
+import androidx.annotation.RestrictTo
 import com.highcapable.kavaref.condition.type.VagueType
 import com.highcapable.kavaref.extension.ArrayClass
 import com.highcapable.kavaref.extension.ClassLoaderProvider
@@ -44,6 +45,7 @@ import java.lang.reflect.Method
 /**
  * Common hierarchy search, error policy, diagnostics and result creation.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class DefaultResolveExecutor : ResolveExecutor {
 
     private companion object {

@@ -201,6 +201,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver]
          */
+        @JvmSynthetic
         fun firstMethod(condition: MethodCondition<T>) = method(condition).first()
 
         /**
@@ -213,6 +214,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver] or null.
          */
+        @JvmSynthetic
         fun firstMethodOrNull(condition: MethodCondition<T>) = method(condition).firstOrNull()
 
         /**
@@ -221,6 +223,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver]
          */
+        @JvmSynthetic
         fun lastMethod(condition: MethodCondition<T>) = method(condition).last()
 
         /**
@@ -233,6 +236,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver] or null.
          */
+        @JvmSynthetic
         fun lastMethodOrNull(condition: MethodCondition<T>) = method(condition).lastOrNull()
 
         /**
@@ -242,6 +246,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver]
          */
+        @JvmSynthetic
         inline fun method(condition: MethodCondition<T>.() -> Unit) = method().apply(condition).build()
 
         /**
@@ -250,6 +255,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver]
          */
+        @JvmSynthetic
         inline fun firstMethod(condition: MethodCondition<T>.() -> Unit = {}) = method(condition).first()
 
         /**
@@ -262,6 +268,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver] or null.
          */
+        @JvmSynthetic
         inline fun firstMethodOrNull(condition: MethodCondition<T>.() -> Unit = {}) = method(condition).firstOrNull()
 
         /**
@@ -270,6 +277,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver]
          */
+        @JvmSynthetic
         inline fun lastMethod(condition: MethodCondition<T>.() -> Unit = {}) = method(condition).last()
 
         /**
@@ -282,6 +290,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [MethodResolver] or null.
          */
+        @JvmSynthetic
         inline fun lastMethodOrNull(condition: MethodCondition<T>.() -> Unit = {}) = method(condition).lastOrNull()
 
         /**
@@ -307,6 +316,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver]
          */
+        @JvmSynthetic
         fun firstConstructor(condition: ConstructorCondition<T>) = constructor(condition).first()
 
         /**
@@ -319,6 +329,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver] or null.
          */
+        @JvmSynthetic
         fun firstConstructorOrNull(condition: ConstructorCondition<T>) = constructor(condition).firstOrNull()
 
         /**
@@ -327,6 +338,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver]
          */
+        @JvmSynthetic
         fun lastConstructor(condition: ConstructorCondition<T>) = constructor(condition).last()
 
         /**
@@ -339,6 +351,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver] or null.
          */
+        @JvmSynthetic
         fun lastConstructorOrNull(condition: ConstructorCondition<T>) = constructor(condition).lastOrNull()
 
         /**
@@ -348,6 +361,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver]
          */
+        @JvmSynthetic
         inline fun constructor(condition: ConstructorCondition<T>.() -> Unit) = constructor().apply(condition).build()
 
         /**
@@ -356,6 +370,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver]
          */
+        @JvmSynthetic
         inline fun firstConstructor(condition: ConstructorCondition<T>.() -> Unit = {}) = constructor(condition).first()
 
         /**
@@ -368,6 +383,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver] or null.
          */
+        @JvmSynthetic
         inline fun firstConstructorOrNull(condition: ConstructorCondition<T>.() -> Unit = {}) = constructor(condition).firstOrNull()
 
         /**
@@ -376,6 +392,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver]
          */
+        @JvmSynthetic
         inline fun lastConstructor(condition: ConstructorCondition<T>.() -> Unit = {}) = constructor(condition).last()
 
         /**
@@ -388,6 +405,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [ConstructorResolver] or null.
          */
+        @JvmSynthetic
         inline fun lastConstructorOrNull(condition: ConstructorCondition<T>.() -> Unit = {}) = constructor(condition).lastOrNull()
 
         /**
@@ -413,6 +431,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver]
          */
+        @JvmSynthetic
         fun firstField(condition: FieldCondition<T>) = field(condition).first()
 
         /**
@@ -425,6 +444,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver] or null.
          */
+        @JvmSynthetic
         fun firstFieldOrNull(condition: FieldCondition<T>) = field(condition).firstOrNull()
 
         /**
@@ -433,6 +453,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver]
          */
+        @JvmSynthetic
         fun lastField(condition: FieldCondition<T>) = field(condition).last()
 
         /**
@@ -445,6 +466,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver] or null.
          */
+        @JvmSynthetic
         fun lastFieldOrNull(condition: FieldCondition<T>) = field(condition).lastOrNull()
 
         /**
@@ -454,6 +476,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver]
          */
+        @JvmSynthetic
         inline fun field(condition: FieldCondition<T>.() -> Unit) = field().apply(condition).build()
 
         /**
@@ -462,6 +485,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver]
          */
+        @JvmSynthetic
         inline fun firstField(condition: FieldCondition<T>.() -> Unit = {}) = field(condition).first()
 
         /**
@@ -474,6 +498,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver] or null.
          */
+        @JvmSynthetic
         inline fun firstFieldOrNull(condition: FieldCondition<T>.() -> Unit = {}) = field(condition).firstOrNull()
 
         /**
@@ -482,6 +507,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver]
          */
+        @JvmSynthetic
         inline fun lastField(condition: FieldCondition<T>.() -> Unit = {}) = field(condition).last()
 
         /**
@@ -494,6 +520,7 @@ class KavaRef private constructor() {
          * @param condition the condition body.
          * @return [FieldResolver] or null.
          */
+        @JvmSynthetic
         inline fun lastFieldOrNull(condition: FieldCondition<T>.() -> Unit = {}) = field(condition).lastOrNull()
     }
 }

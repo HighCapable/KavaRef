@@ -24,11 +24,13 @@
 package com.highcapable.kavaref.runtime
 
 import android.util.Log
+import androidx.annotation.RestrictTo
 import com.highcapable.kavaref.android.generated.AndroidProperties
 
 /**
  * Default logger implementation for `KavaRef`.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class DefaultLogger : KavaRefRuntime.Logger {
 
     override val tag = AndroidProperties.PROJECT_NAME

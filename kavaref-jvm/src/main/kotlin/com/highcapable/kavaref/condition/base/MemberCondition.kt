@@ -352,6 +352,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
      * Merges the condition values from [other].
      * @param other the condition to merge from.
      */
+    @JvmSynthetic
     internal open fun initializeMergedConditions(other: MemberCondition<M, R, T>) {
         other.name?.let { name = it }
         other.nameCondition?.let { nameCondition = it }

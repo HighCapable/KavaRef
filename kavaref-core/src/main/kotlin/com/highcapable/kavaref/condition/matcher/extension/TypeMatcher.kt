@@ -87,6 +87,7 @@ fun Class<*>.toTypeMatcher() = ClassTypeMatcher(clazz = this)
  * @receiver [KClass]
  * @return [ClassTypeMatcher]
  */
+@JvmSynthetic
 fun KClass<*>.toTypeMatcher() = java.toTypeMatcher()
 
 /**
@@ -104,6 +105,7 @@ fun Class<*>.parameterizedBy(vararg arguments: TypeMatcher) =
  * @param arguments the type arguments for the parameterized type.
  * @return [ParameterizedTypeMatcher]
  */
+@JvmSynthetic
 fun KClass<*>.parameterizedBy(vararg arguments: TypeMatcher) = java.parameterizedBy(*arguments)
 
 /**

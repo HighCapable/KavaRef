@@ -146,6 +146,7 @@ class FieldCondition<T : Any> : MemberCondition<Field, FieldResolver<T>, T>() {
         }
     }
 
+    @JvmSynthetic
     override fun initializeMergedConditions(other: MemberCondition<Field, FieldResolver<T>, T>) {
         super.initializeMergedConditions(other)
 

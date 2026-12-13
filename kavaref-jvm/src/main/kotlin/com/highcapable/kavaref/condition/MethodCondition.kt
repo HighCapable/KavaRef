@@ -204,6 +204,7 @@ class MethodCondition<T : Any> : ExecutableCondition<Method, MethodResolver<T>, 
         }
     }
 
+    @JvmSynthetic
     override fun initializeMergedConditions(other: MemberCondition<Method, MethodResolver<T>, T>) {
         super.initializeMergedConditions(other)
 

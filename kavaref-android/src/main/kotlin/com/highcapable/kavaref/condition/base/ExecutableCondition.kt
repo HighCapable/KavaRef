@@ -314,6 +314,7 @@ abstract class ExecutableCondition<E : Member, R : MemberResolver<E, T, *>, T : 
         }
     }
 
+    @JvmSynthetic
     override fun initializeMergedConditions(other: MemberCondition<E, R, T>) {
         super.initializeMergedConditions(other)
 

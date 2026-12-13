@@ -23,6 +23,7 @@
 
 package com.highcapable.kavaref.runtime.internal.plan.base
 
+import androidx.annotation.RestrictTo
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
 import com.highcapable.kavaref.condition.base.ExecutableCondition
 import com.highcapable.kavaref.condition.base.MemberCondition
@@ -40,6 +41,7 @@ import java.lang.reflect.TypeVariable
  * @param condition the executable conditions to interpret.
  * @param configuration the shared configuration, which must not be null.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class ResolveExecutablePlan<T : Any, M : Member>(
     override val condition: ExecutableCondition<M, *, T>,
     configuration: MemberCondition.Configuration<T>?

@@ -23,6 +23,7 @@
 
 package com.highcapable.kavaref.runtime.internal.plan
 
+import androidx.annotation.RestrictTo
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
 import com.highcapable.kavaref.condition.MethodCondition
 import com.highcapable.kavaref.condition.base.MemberCondition
@@ -36,6 +37,7 @@ import java.lang.reflect.Method
  * @param condition the method conditions to interpret.
  * @param configuration the shared configuration, which must not be null.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ResolveMethodPlan<T : Any>(
     override val condition: MethodCondition<T>,
     configuration: MemberCondition.Configuration<T>?
