@@ -20,6 +20,7 @@
  * This file is created by fankes on 2025/6/20.
  */
 @file:Suppress("unused")
+@file:JvmName("MemberConditionUtils")
 
 package com.highcapable.kavaref.condition.extension
 

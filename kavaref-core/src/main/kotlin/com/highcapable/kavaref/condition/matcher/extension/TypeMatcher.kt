@@ -20,6 +20,7 @@
  * This file is created by fankes on 2025/5/20.
  */
 @file:Suppress("unused")
+@file:JvmName("TypeMatcherUtils")
 
 package com.highcapable.kavaref.condition.matcher.extension
 
