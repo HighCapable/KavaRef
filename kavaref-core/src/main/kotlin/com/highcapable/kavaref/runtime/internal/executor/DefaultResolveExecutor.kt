@@ -25,6 +25,7 @@ import com.highcapable.kavaref.condition.type.VagueType
 import com.highcapable.kavaref.extension.ArrayClass
 import com.highcapable.kavaref.extension.ClassLoaderProvider
 import com.highcapable.kavaref.extension.classOf
+import com.highcapable.kavaref.extension.isSubclassOf
 import com.highcapable.kavaref.extension.toClass
 import com.highcapable.kavaref.generated.KavaRefProperties
 import com.highcapable.kavaref.resolver.ConstructorResolver
@@ -137,7 +138,7 @@ internal class DefaultResolveExecutor : ResolveExecutor {
         return buildList {
             while (remaining.isNotEmpty()) {
                 val next = remaining.first { candidate ->
-                    remaining.none { it !== candidate && candidate.isAssignableFrom(it) }
+                    remaining.none { it !== candidate && it isSubclassOf candidate }
                 }
                 add(next)
                 remaining.remove(next)
