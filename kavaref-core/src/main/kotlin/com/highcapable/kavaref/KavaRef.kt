@@ -172,6 +172,7 @@ class KavaRef private constructor() {
          * @see MemberCondition.Configuration.optional
          * @param silent see [MemberCondition.Configuration.Optional.SILENT]
          */
+        @JvmOverloads
         fun optional(silent: Boolean = false) = apply {
             configuration.optional = if (silent)
                 MemberCondition.Configuration.Optional.SILENT
