@@ -25,7 +25,6 @@ package com.highcapable.kavaref.condition.base
 
 import androidx.annotation.RequiresApi
 import com.highcapable.betterandroid.system.extension.utils.AndroidVersion
-import com.highcapable.kavaref.android.generated.AndroidProperties
 import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.resolver.base.MemberResolver
 import com.highcapable.kavaref.resolver.processor.MemberProcessor
@@ -124,8 +123,8 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
      */
     @get:JvmSynthetic
     @set:JvmSynthetic
-    @get:JvmName($$"getConfiguration$$${AndroidProperties.PROJECT_KAVAREF_CORE_COMPILER_MODULE_NAME}")
-    @set:JvmName($$"setConfiguration$$${AndroidProperties.PROJECT_KAVAREF_CORE_COMPILER_MODULE_NAME}")
+    @get:JvmName($$"getConfiguration$kavaref_core")
+    @set:JvmName($$"setConfiguration$kavaref_core")
     internal var configuration: Configuration<T>? = null
 
     /** The superclass mode set by [superclass] for this condition only. */
@@ -351,7 +350,7 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
      */
     @Suppress("unused")
     @JvmSynthetic
-    @JvmName($$"initializeMergedData$$${AndroidProperties.PROJECT_KAVAREF_CORE_COMPILER_MODULE_NAME}")
+    @JvmName($$"initializeMergedData$kavaref_core")
     internal fun initializeMergedData(other: MemberCondition<M, R, T>) = initializeMergedConditions(other)
 
     /**

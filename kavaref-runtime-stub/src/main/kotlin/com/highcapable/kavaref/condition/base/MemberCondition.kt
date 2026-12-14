@@ -23,7 +23,6 @@
 
 package com.highcapable.kavaref.condition.base
 
-import com.highcapable.kavaref.generated.StubProperties
 import com.highcapable.kavaref.resolver.base.MemberResolver
 import com.highcapable.kavaref.resolver.processor.MemberProcessor
 import java.lang.reflect.Member
@@ -62,14 +61,14 @@ abstract class MemberCondition<M : Member, R : MemberResolver<M, T, *>, T : Any>
 
     @get:JvmSynthetic
     @set:JvmSynthetic
-    @get:JvmName($$"getConfiguration$$${StubProperties.PROJECT_KAVAREF_CORE_COMPILER_MODULE_NAME}")
-    @set:JvmName($$"setConfiguration$$${StubProperties.PROJECT_KAVAREF_CORE_COMPILER_MODULE_NAME}")
+    @get:JvmName($$"getConfiguration$kavaref_core")
+    @set:JvmName($$"setConfiguration$kavaref_core")
     var configuration: Configuration<T>?
         get() = error("Stub!")
         set(value) = error("Stub!")
 
     @JvmSynthetic
-    @JvmName($$"initializeMergedData$$${StubProperties.PROJECT_KAVAREF_CORE_COMPILER_MODULE_NAME}")
+    @JvmName($$"initializeMergedData$kavaref_core")
     fun initializeMergedData(other: MemberCondition<M, R, T>): Unit = error("Stub!")
 
     abstract fun copy(): MemberCondition<M, R, T>
