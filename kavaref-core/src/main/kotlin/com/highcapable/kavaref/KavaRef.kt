@@ -63,7 +63,7 @@ class KavaRef private constructor() {
          * @return [MemberScope]<[T]>
          */
         @JvmSynthetic
-        fun <T : Any> KClass<T>.resolve() = MemberScope(java.createConfiguration())
+        fun <T : Any> KClass<out T>.resolve() = MemberScope((java as Class<T>).createConfiguration())
 
         /**
          * Creates a [MemberScope] instance to start a new reflection.
@@ -72,7 +72,7 @@ class KavaRef private constructor() {
          */
         @JvmStatic
         @JvmName("resolveClass")
-        fun <T : Any> Class<T>.resolve() = MemberScope(createConfiguration())
+        fun <T : Any> Class<out T>.resolve() = MemberScope((this as Class<T>).createConfiguration())
 
         /**
          * Creates a [MemberScope] instance to start a new reflection with the receiver as the instance.

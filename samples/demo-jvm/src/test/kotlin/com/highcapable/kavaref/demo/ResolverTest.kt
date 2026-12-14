@@ -34,6 +34,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.lang.reflect.Member
+import java.math.BigDecimal
+import kotlin.reflect.KClass
 
 /**
  * Resolvers bind instances, support typed access and handle accessibility and array class boundaries.
@@ -70,6 +72,85 @@ class ResolverTest {
         assertEquals("value", other.asResolver().firstField { name = "value" }.get<String>())
         val created = constructor.create()
         assertEquals("hi created", created.asResolver().firstMethod { name = "greet" }.invoke<String>("hi "))
+    }
+
+    @Test
+    fun starProjectedClassesBindInstancesAndCreateObjects() {
+        val clazz: Class<*> = Class.forName(ResolverFixtures::class.java.name)
+        val target: Any = ResolverFixtures()
+        val scope = clazz.resolve()
+
+        val method = scope.firstMethod { name = "privateValue" }.of(target)
+        val field = scope.firstField { name = "number" }.of(target)
+        val created = scope.firstConstructor { emptyParameters() }.create()
+
+        assertEquals("private", method.invoke<String>())
+        assertEquals(1, field.get<Int>())
+        field.set(7)
+        assertEquals(7, field.get<Int>())
+        assertEquals(7, (target as ResolverFixtures).number)
+        assertTrue(created is ResolverFixtures)
+        assertEquals(1, (created as ResolverFixtures).number)
+    }
+
+    @Test
+    fun starProjectedKClassesBindInstancesAndCreateObjects() {
+        val clazz: KClass<*> = ResolverFixtures::class
+        val target: Any = ResolverFixtures()
+        val scope = clazz.resolve()
+
+        val method = scope.firstMethod { name = "privateValue" }.of(target)
+        val field = scope.firstField { name = "number" }.of(target)
+        val created = scope.firstConstructor { emptyParameters() }.create()
+
+        assertEquals("private", method.invoke<String>())
+        assertEquals(1, field.get<Int>())
+        field.set(19)
+        assertEquals(19, field.get<Int>())
+        assertEquals(19, (target as ResolverFixtures).number)
+        assertTrue(created is ResolverFixtures)
+        assertEquals(1, (created as ResolverFixtures).number)
+    }
+
+    @Test
+    fun boundedProjectedClassesBindInstancesOfTheirUpperBound() {
+        val clazz: Class<out Number> = BigDecimal::class.java
+        val kClass: KClass<out Number> = BigDecimal::class
+        val target: Number = BigDecimal("7")
+
+        val method = clazz.resolve().firstMethod { name = "intValue"; emptyParameters() }.of(target)
+        val kMethod = kClass.resolve().firstMethod { name = "intValue"; emptyParameters() }.of(target)
+
+        assertEquals(7, method.invoke<Int>())
+        assertEquals(7, kMethod.invoke<Int>())
+    }
+
+    @Test
+    fun genericClassScopesBindConstructedInstances() {
+        fun <T : Any> createAndRead(clazz: Class<T>): String? {
+            val scope = clazz.resolve()
+            val target = scope.firstConstructor { emptyParameters() }.create()
+            return scope.firstMethod { name = "privateValue" }.of(target).invoke<String>()
+        }
+
+        val value = createAndRead(ResolverFixtures::class.java)
+        val target: ResolverFixtures = ResolverFixtures::class.resolve().firstConstructor { emptyParameters() }.create()
+
+        assertEquals("private", value)
+        assertEquals(1, target.number)
+    }
+
+    @Test
+    fun projectedClassMembersRejectIncompatibleReceiversDuringAccess() {
+        val clazz: Class<*> = ResolverFixtures::class.java
+        val kClass: KClass<*> = ResolverFixtures::class
+        val target: Any = "wrong receiver"
+        val method = clazz.resolve().firstMethod { name = "privateValue" }.of(target)
+        val field = kClass.resolve().firstField { name = "number" }.of(target)
+
+        assertThrows(IllegalArgumentException::class.java) { method.invoke() }
+        assertThrows(IllegalArgumentException::class.java) { field.get() }
+        assertThrows(IllegalArgumentException::class.java) { field.set(7) }
     }
 
     @Test
