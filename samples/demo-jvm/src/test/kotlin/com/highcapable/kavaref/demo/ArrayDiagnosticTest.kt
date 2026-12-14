@@ -118,9 +118,14 @@ class ArrayDiagnosticTest {
             assertEquals(listOf("names"), names)
             assertTrue(missing.isEmpty())
             assertTrue(silent.isEmpty())
-            assertTrue(logs, logs.contains("[HIT] defaultValue: [1] [RESOLVED]"))
-            assertTrue(logs, logs.contains("[HIT] defaultValue: [a, b] [RESOLVED]"))
-            assertTrue(logs, logs.contains("[MISS] defaultValue: [9, 8] [RESOLVED]"))
+            val summaries = logs.lines().filter { it.contains("[FILTER] Filter(") }
+            assertEquals(3, summaries.size)
+            assertTrue(logs, summaries[0].contains("cond={defaultValue: [1]}"))
+            assertTrue(logs, summaries[0].contains("-> matched 1/3"))
+            assertTrue(logs, summaries[0].contains("missed={defaultValue=2}"))
+            assertTrue(logs, summaries[1].contains("cond={defaultValue: [a, b]}"))
+            assertTrue(logs, summaries[2].contains("cond={defaultValue: [9, 8]}"))
+            assertTrue(logs, summaries[2].contains("-> matched 0/3 [], missed={defaultValue=3}"))
             assertEquals(listOf("  defaultValue: [9, 8]"), logs.lines().filter { it.startsWith("  defaultValue: ") })
         } finally {
             KavaRef.logLevel = previousLevel

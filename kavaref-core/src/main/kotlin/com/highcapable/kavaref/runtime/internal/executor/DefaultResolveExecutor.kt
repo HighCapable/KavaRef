@@ -62,6 +62,15 @@ internal class DefaultResolveExecutor : ResolveExecutor {
 
     private enum class MemberKind { METHOD, CONSTRUCTOR, FIELD }
 
+    private data class FilterDebug(
+        var candidates: Int = 0,
+        val classes: MutableList<Class<*>> = mutableListOf(),
+        val missed: MutableMap<String, Int> = linkedMapOf(),
+        val errors: MutableMap<String, Int> = linkedMapOf(),
+        val classMisses: MutableMap<String, Int> = linkedMapOf(),
+        val classErrors: MutableMap<String, Int> = linkedMapOf()
+    )
+
     override fun <T : Any> methods(plan: ResolvePlan<T, Method>): List<MethodResolver<T>> =
         execute(plan, MemberKind.METHOD, { resolver, type -> resolver.getDeclaredMethods(type) }) { member ->
             MethodResolver<T>(member).apply { plan.configuration.memberInstance?.let { of(it) } }
@@ -90,18 +99,27 @@ internal class DefaultResolveExecutor : ResolveExecutor {
         val classFilter = plan.superclassFilter
         val classes = if (kind != MemberKind.CONSTRUCTOR)
             configuration.declaringClass.searchClasses(plan.superclass).filter { type ->
+                context.visitClass(type)
                 classFilter?.let { predicate ->
                     context.testFixed("superclassFilter", predicate, type) {
                         context.testRuntime("superclassFilter", type) { it(type) }
                     }
                 } ?: true
             }
-        else sequenceOf(configuration.declaringClass)
+        else sequenceOf(configuration.declaringClass).onEach { context.visitClass(it) }
         classes.forEach { type ->
             val resolver = configuration.processorResolver ?: MemberProcessor.globalResolver
-            val members = plan.filter(candidates(resolver, type), context)
-            if (members.isNotEmpty()) return members.map(wrap)
+            val declared = candidates(resolver, type)
+            context.countCandidates(declared.size)
+
+            val members = plan.filter(declared, context)
+            if (members.isNotEmpty()) {
+                logFilter(context, plan, kind, configuration, members)
+                return members.map(wrap)
+            }
         }
+        logFilter(context, plan, kind, configuration, emptyList())
+
         return throwIfNotOptional(context, plan, kind, configuration)
     }
 
@@ -146,6 +164,32 @@ internal class DefaultResolveExecutor : ResolveExecutor {
                 remaining.remove(next)
             }
         }
+    }
+
+    private fun <T : Any, M : Member> logFilter(
+        context: DefaultResolveContext,
+        plan: ResolvePlan<T, M>,
+        kind: MemberKind,
+        configuration: ResolveConfiguration<T>,
+        members: List<M>
+    ) {
+        val debug = context.filterDebug ?: return
+        if (!configuration.shouldLogFilterDebug()) return
+
+        val conditions = formatConditions(context, plan, configuration)
+            .substringAfter('\n', "")
+            .lineSequence()
+            .filter { it.isNotBlank() }
+            .joinToString(", ") { it.trim() }
+        val matched = members.joinToString(", ", "[", "]") { it.toStringIgnore() }
+        val visited = debug.classes.joinToString(", ", "[", "]") { it.name }
+        val classMisses = if (debug.classMisses.isEmpty()) "" else ", classMissed=${debug.classMisses}"
+        val classErrors = if (debug.classErrors.isEmpty()) "" else ", classErrors=${debug.classErrors}"
+
+        KavaRefRuntime.debug(
+            "[FILTER] Filter(scope=${configuration.declaringClass.name}, kind=${kind.name.lowercase()}, cond={$conditions}, visited=$visited) " +
+                "-> matched ${members.size}/${debug.candidates} $matched, missed=${debug.missed}, errors=${debug.errors}$classMisses$classErrors"
+        )
     }
 
     private fun <T : Any, M : Member, R> throwIfNotOptional(
@@ -235,6 +279,16 @@ internal class DefaultResolveExecutor : ResolveExecutor {
 
         private val resolved = mutableMapOf<String, Result<Class<*>>>()
 
+        val filterDebug = if (configuration.shouldLogFilterDebug()) FilterDebug() else null
+
+        fun visitClass(type: Class<*>) {
+            filterDebug?.classes?.add(type)
+        }
+
+        fun countCandidates(count: Int) {
+            filterDebug?.let { it.candidates += count }
+        }
+
         override val isOptional = configuration.optional != ResolveConfiguration.Optional.NO
 
         /** The names of runtime conditions that have been evaluated at least once. */
@@ -284,11 +338,12 @@ internal class DefaultResolveExecutor : ResolveExecutor {
         override fun <K : Any> testFixed(name: String, key: K?, candidate: Any, predicate: (K) -> Boolean): Boolean {
             val predicateKey = if (key is Collection<*>) key.takeIf { it.isNotEmpty() } else key
             return predicateKey?.let {
+                val failuresBefore = failures[name]?.size ?: 0
+
                 val result = predicate(it)
-                if (configuration.shouldLogFilterDebug()) {
-                    val sKey = VagueType.format(it)?.toStringIgnore()
-                    val sValue = candidate.toStringIgnore()
-                    KavaRefRuntime.debug("[FILTER] [${if (result) "HIT" else "MISS"}] $name: $sKey [RESOLVED] $sValue")
+                if (!result && (failures[name]?.size ?: 0) == failuresBefore) filterDebug?.let { debug ->
+                    val missed = if (candidate is Class<*>) debug.classMisses else debug.missed
+                    missed[name] = (missed[name] ?: 0) + 1
                 }
                 result
             } ?: true
@@ -298,8 +353,14 @@ internal class DefaultResolveExecutor : ResolveExecutor {
             evaluatedConditions += name
             return runCatching(predicate).getOrElse {
                 failures.getOrPut(name) { mutableListOf() } += candidate to it
-                if (configuration.shouldLogFilterDebug())
-                    KavaRefRuntime.debug("[FILTER] [ERROR] $name: ${candidate.toStringIgnore()}", it)
+                filterDebug?.let { debug ->
+                    val errors = if (candidate is Class<*>) debug.classErrors else debug.errors
+                    errors[name] = (errors[name] ?: 0) + 1
+                }
+                if (configuration.shouldLogFilterDebug()) KavaRefRuntime.debug(
+                    "[FILTER] [ERROR] $name: ${candidate.toStringIgnore()}", it
+                )
+
                 false
             }
         }
