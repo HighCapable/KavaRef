@@ -23,7 +23,9 @@ package com.highcapable.kavaref.demo;
 
 import com.highcapable.kavaref.KavaRef;
 import com.highcapable.kavaref.condition.extension.MemberConditionUtils;
+import com.highcapable.kavaref.condition.matcher.WildcardTypeMatcher;
 import com.highcapable.kavaref.condition.matcher.base.TypeMatcher;
+import com.highcapable.kavaref.condition.matcher.extension.TypeMatcherUtils;
 import com.highcapable.kavaref.condition.type.Modifiers;
 import com.highcapable.kavaref.condition.type.VagueType;
 import com.highcapable.kavaref.extension.TypeRef;
@@ -31,6 +33,7 @@ import com.highcapable.kavaref.extension.TypeRef;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.List;
 
@@ -40,6 +43,29 @@ import kotlin.jvm.functions.Function1;
  * Java predicates preserve overload selection, matching and failure behavior through the Builder API.
  */
 public class JavaPredicateTest {
+
+    @Test
+    public void wildcardUpperBoundConstructorsKeepLowerBoundsEmpty() {
+        var upper = ((ParameterizedType) new TypeRef<List<? extends Number>>() {
+        }.getType()).getActualTypeArguments()[0];
+        var lower = ((ParameterizedType) new TypeRef<List<? super Number>>() {
+        }.getType()).getActualTypeArguments()[0];
+        var unbounded = ((ParameterizedType) new TypeRef<List<?>>() {
+        }.getType()).getActualTypeArguments()[0];
+        var number = TypeMatcherUtils.toTypeMatcher(Number.class);
+        var upperMatcher = new WildcardTypeMatcher(List.of(number));
+        var lowerMatcher = new WildcardTypeMatcher(
+                List.of(TypeMatcherUtils.toTypeMatcher(Object.class)), List.of(number));
+
+        Assert.assertTrue(upperMatcher.matches(upper));
+        Assert.assertFalse(upperMatcher.matches(lower));
+        Assert.assertFalse(upperMatcher.matches(unbounded));
+        Assert.assertFalse(new WildcardTypeMatcher(List.of(TypeMatcherUtils.toTypeMatcher(String.class))).matches(upper));
+        Assert.assertTrue(lowerMatcher.matches(lower));
+        Assert.assertFalse(lowerMatcher.matches(upper));
+        Assert.assertTrue(new WildcardTypeMatcher().matches(unbounded));
+        Assert.assertFalse(new WildcardTypeMatcher().matches(upper));
+    }
 
     @Test
     public void genericSettersSelectMethodAndFieldPredicates() {

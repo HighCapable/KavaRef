@@ -36,7 +36,7 @@ import java.lang.reflect.WildcardType
  * @param upperBounds the upper bounds of the wildcard type.
  * @param lowerBounds the lower bounds of the wildcard type.
  */
-data class WildcardTypeMatcher(
+data class WildcardTypeMatcher @JvmOverloads constructor(
     val upperBounds: List<TypeMatcher> = listOf(Any::class.toTypeMatcher()),
     val lowerBounds: List<TypeMatcher> = emptyList()
 ) : TypeMatcher {
