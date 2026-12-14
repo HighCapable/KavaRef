@@ -60,7 +60,11 @@ internal class DefaultResolveExecutor : ResolveExecutor {
         fun Any.toStringIgnore() = toString().replace(" (Kotlin reflection is not available)", "")
     }
 
-    private enum class MemberKind { METHOD, CONSTRUCTOR, FIELD }
+    private enum class MemberKind(val kindName: String) {
+        METHOD("method"),
+        CONSTRUCTOR("constructor"),
+        FIELD("field")
+    }
 
     private data class FilterDebug(
         var candidates: Int = 0,
@@ -187,7 +191,7 @@ internal class DefaultResolveExecutor : ResolveExecutor {
         val classErrors = if (debug.classErrors.isEmpty()) "" else ", classErrors=${debug.classErrors}"
 
         KavaRefRuntime.debug(
-            "[FILTER] Filter(scope=${configuration.declaringClass.name}, kind=${kind.name.lowercase()}, cond={$conditions}, visited=$visited) " +
+            "[FILTER] Filter(scope=${configuration.declaringClass.name}, kind=${kind.kindName}, cond={$conditions}, visited=$visited) " +
                 "-> matched ${members.size}/${debug.candidates} $matched, missed=${debug.missed}, errors=${debug.errors}$classMisses$classErrors"
         )
     }
