@@ -33,7 +33,7 @@ import org.junit.Test;
 import java.lang.reflect.InvocationTargetException;
 
 /**
- * Java callers can query members through Builders and independent conditions, then use their results.
+ * Java callers can resolve members through Builders and independent conditions, then use their results.
  */
 public class JavaApiTest {
 
@@ -109,7 +109,7 @@ public class JavaApiTest {
     }
 
     @Test
-    public void objectQueriesBindResultsAndCopiesCanBindIndependently() {
+    public void objectResolutionsBindResultsAndCopiesCanBindIndependently() {
         var first = new JavaApiFixtures("first");
         var second = new JavaApiFixtures("second");
         var scope = KavaRef.resolveObject(first);
@@ -129,7 +129,7 @@ public class JavaApiTest {
     }
 
     @Test
-    public void staticQueryResultsNeedNoInstanceBinding() {
+    public void staticResolutionResultsNeedNoInstanceBinding() {
         var method = KavaRef.resolveClass(JavaApiFixtures.class).method().name("staticValue").emptyParameters().build().get(0);
 
         String value = method.invokeTyped();

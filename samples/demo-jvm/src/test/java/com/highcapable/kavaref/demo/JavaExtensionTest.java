@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Java processor and handler overrides control member queries and result operations.
+ * Java processor and handler overrides control member resolution and result operations.
  */
 @SuppressWarnings("NullableProblems")
 public class JavaExtensionTest {

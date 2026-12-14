@@ -33,7 +33,7 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 
 /**
- * Filter summaries describe final results, short-circuit rejections and runtime failures per query.
+ * Filter summaries describe final results, short-circuit rejections and runtime failures per resolution.
  */
 class FilterDiagnosticTest {
 
@@ -77,7 +77,7 @@ class FilterDiagnosticTest {
     }
 
     @Test
-    fun successfulQueriesKeepRuntimeExceptionDetailsSeparateFromMisses() {
+    fun successfulResolutionsKeepRuntimeExceptionDetailsSeparateFromMisses() {
         var calls = 0
         val logs = captureLogs {
             val results = RuntimeConditionFixtures::class.resolve().method {
@@ -162,7 +162,7 @@ class FilterDiagnosticTest {
     }
 
     @Test
-    fun fieldConstructorAndRepeatedQueriesHaveIndependentSummaries() {
+    fun fieldConstructorAndRepeatedResolutionsHaveIndependentSummaries() {
         val logs = captureLogs {
             repeat(2) {
                 assertEquals("count", RuntimeConditionFixtures::class.resolve().firstField { name = "count" }.self.name)
@@ -212,7 +212,7 @@ class FilterDiagnosticTest {
     }
 
     @Test
-    fun nonDebugAndSilentQueriesKeepTheirResultsWithoutFilterLogs() {
+    fun nonDebugAndSilentResolutionsKeepTheirResultsWithoutFilterLogs() {
         val warningLogs = captureLogs(KavaRefRuntime.LogLevel.WARN) {
             assertEquals("staticValue", ResolverFixtures::class.resolve().firstMethod { name = "staticValue" }.self.name)
         }

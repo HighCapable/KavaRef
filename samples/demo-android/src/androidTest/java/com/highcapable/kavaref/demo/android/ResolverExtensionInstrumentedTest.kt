@@ -37,7 +37,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 
 /**
- * Native members can be wrapped for invocation, field access and construction without a condition query.
+ * Native members can be wrapped for invocation, field access and construction without condition-based resolution.
  */
 @RunWith(AndroidJUnit4::class)
 class ResolverExtensionInstrumentedTest {

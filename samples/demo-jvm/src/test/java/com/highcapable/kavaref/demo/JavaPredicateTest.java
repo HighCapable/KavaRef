@@ -239,7 +239,7 @@ public class JavaPredicateTest {
     }
 
     @Test
-    public void singleAndDoubleArgumentPredicatesConstrainTheSameQuery() {
+    public void singleAndDoubleArgumentPredicatesConstrainTheSameResolution() {
         var scope = KavaRef.resolveClass(JavaPredicateFixtures.class);
 
         var methods = scope.method().parameters(types -> types.size() == 1)

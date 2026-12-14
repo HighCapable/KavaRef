@@ -40,12 +40,12 @@ import java.util.stream.Collectors;
 import kotlin.Unit;
 
 /**
- * Java optional queries and logging configuration run in an isolated JVM without changing the suite's logger.
+ * Java optional resolution and logging configuration run in an isolated JVM without changing the suite's logger.
  */
 public class JavaOptionalTest {
 
     @Test
-    public void optionalModesAndLogLevelsPreserveQueryResults() throws Exception {
+    public void optionalModesAndLogLevelsPreserveResolutionResults() throws Exception {
         var classes = List.of(JavaOptionalTest.class, KavaRef.class, MemberCondition.class, TypeRef.class,
                 Unit.class, Assert.class, Matcher.class);
         var locations = new ArrayList<String>();
@@ -101,32 +101,32 @@ public class JavaOptionalTest {
         Assert.assertThrows(NoSuchMethodException.class, () -> scope.constructor().parameters(int.class).build());
         Assert.assertTrue(warnings.isEmpty());
 
-        assertEmptyQueries(scope.optional());
+        assertEmptyResolutions(scope.optional());
         Assert.assertEquals(3, warnings.size());
         Assert.assertTrue(warnings.get(0).contains("No method found"));
         Assert.assertTrue(warnings.get(1).contains("No field found"));
         Assert.assertTrue(warnings.get(2).contains("No constructor found"));
 
-        assertEmptyQueries(scope.optional(true));
+        assertEmptyResolutions(scope.optional(true));
         Assert.assertEquals(3, warnings.size());
-        assertEmptyQueries(scope.optional(false));
+        assertEmptyResolutions(scope.optional(false));
         Assert.assertEquals(6, warnings.size());
 
         KavaRef.setLogLevel(KavaRefRuntime.LogLevel.OFF);
         Assert.assertEquals(KavaRefRuntime.LogLevel.OFF, KavaRef.getLogLevel());
-        assertEmptyQueries(scope);
+        assertEmptyResolutions(scope);
         Assert.assertEquals(6, warnings.size());
         Assert.assertThrows(NoSuchFieldException.class,
                 () -> KavaRef.resolveClass(JavaApiFixtures.class).field().name("absent").build());
 
         KavaRef.setLogLevel(KavaRefRuntime.LogLevel.WARN);
         Assert.assertEquals(KavaRefRuntime.LogLevel.WARN, KavaRef.getLogLevel());
-        assertEmptyQueries(scope);
+        assertEmptyResolutions(scope);
         Assert.assertEquals(9, warnings.size());
         System.out.println("Java optional logging passed");
     }
 
-    private static void assertEmptyQueries(KavaRef.MemberScope<JavaApiFixtures> scope) {
+    private static void assertEmptyResolutions(KavaRef.MemberScope<JavaApiFixtures> scope) {
         Assert.assertTrue(scope.method().name("absent").build().isEmpty());
         Assert.assertTrue(scope.field().name("absent").build().isEmpty());
         Assert.assertTrue(scope.constructor().parameters(int.class).build().isEmpty());
