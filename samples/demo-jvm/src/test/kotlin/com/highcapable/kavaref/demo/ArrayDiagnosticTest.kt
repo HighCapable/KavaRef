@@ -70,7 +70,7 @@ class ArrayDiagnosticTest {
             charArrayOf('a', 'b') to "[a, b]"
         )
 
-        values.forEach { (value, expected) -> assertEquals("  defaultValue: $expected", defaultValueRow(value)) }
+        values.forEach { [value, expected] -> assertEquals("  defaultValue: $expected", defaultValueRow(value)) }
     }
 
     @Test

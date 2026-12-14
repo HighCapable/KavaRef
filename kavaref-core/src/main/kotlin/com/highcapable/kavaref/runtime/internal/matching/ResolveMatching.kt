@@ -120,7 +120,7 @@ object ResolveMatching {
         context: ResolveContext,
         conditionKey: Collection<Collection<Any>>,
         annotations: List<List<Class<*>>>
-    ) = conditionKey.size == annotations.size && conditionKey.zip(annotations).all { (key, value) ->
+    ) = conditionKey.size == annotations.size && conditionKey.zip(annotations).all { [key, value] ->
         compareAnnotationTypes(context, key, value)
     }
 

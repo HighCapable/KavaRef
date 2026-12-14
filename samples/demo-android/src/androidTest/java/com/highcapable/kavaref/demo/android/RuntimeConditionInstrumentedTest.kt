@@ -126,7 +126,7 @@ class RuntimeConditionInstrumentedTest {
             returnType { throw failure }
         }
         val exception = assertThrows(NoSuchMethodException::class.java) { resolver.method(condition) }
-        val (warning, throwable) = captureLogs { resolver.optional().method(condition) }.single()
+        val [warning, throwable] = captureLogs { resolver.optional().method(condition) }.single()
 
         assertEquals(exception.message.orEmpty().substringBefore("\nIf you want to ignore"), warning)
         assertTrue(warning, warning.contains("\n  returnTypeCondition: [!] (Runtime Condition)\n\nSuggestion: "))

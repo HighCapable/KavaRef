@@ -221,8 +221,8 @@ internal class DefaultResolveExecutor : ResolveExecutor {
 
         // List every exception under its condition in the same order as the conditions above.
         val failuresNote = plan.describe().keys.mapNotNull { name -> context.failures[name]?.let { name to it } }
-            .joinToString("\n") { (name, failures) ->
-                "  [$name]\n" + failures.joinToString("\n") { (candidate, throwable) ->
+            .joinToString("\n") { [name, failures] ->
+                "  [$name]\n" + failures.joinToString("\n") { [candidate, throwable] ->
                     "    - ${candidate.toStringIgnore()}\n" + throwable.stackTraceToString().trimEnd('\r', '\n').prependIndent("      ")
                 }
             }.takeIf { it.isNotEmpty() }?.let { "\n\n$FAILURE_MARK Exceptions thrown by runtime conditions:\n$it" }.orEmpty()
@@ -245,7 +245,7 @@ internal class DefaultResolveExecutor : ResolveExecutor {
     ) = runCatching {
         buildString {
             append(configuration.declaringClass.toStringIgnore())
-            plan.describe().forEach { (label, value) ->
+            plan.describe().forEach { [label, value] ->
                 val displayValue = when (value) {
                     null -> null
                     is Function<*> -> when (label) {

@@ -141,4 +141,4 @@ fun TypeMatcher.asGenericArray() = GenericArrayTypeMatcher(componentMatcher = th
  */
 @JvmSynthetic
 internal fun List<Type>.matchesAll(matchers: List<TypeMatcher>) =
-    this.size == matchers.size && this.zip(matchers).all { (t, m) -> m.matches(t) }
+    this.size == matchers.size && this.zip(matchers).all { [t, m] -> m.matches(t) }

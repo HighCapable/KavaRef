@@ -490,7 +490,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     }
 
     private fun UCallExpression.reportAssignableFrom(context: JavaContext) {
-        val (target, receiverText, argumentText) = assignableFromTarget(context) ?: return
+        val [target, receiverText, argumentText] = assignableFromTarget(context) ?: return
         // The negated form is reported by reportNotAssignableFrom.
         if (target.parentLogicalNot() != null) return
         val replacement = target.wrapInfixForParent("$argumentText $IS_SUBCLASS_OF $receiverText")
@@ -509,7 +509,7 @@ class ExtensionUsageDetector : Detector(), Detector.UastScanner {
     private fun UPrefixExpression.reportNotAssignableFrom(context: JavaContext) {
         if (operator != UastPrefixOperator.LOGICAL_NOT) return
         val call = (operand.unwrapParentheses() as? UQualifiedReferenceExpression)?.selector as? UCallExpression ?: return
-        val (_, receiverText, argumentText) = call.assignableFromTarget(context) ?: return
+        val [_, receiverText, argumentText] = call.assignableFromTarget(context) ?: return
         val replacement = wrapInfixForParent("$argumentText $IS_NOT_SUBCLASS_OF $receiverText")
 
         context.report(

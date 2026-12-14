@@ -118,7 +118,7 @@ private object InstanceCreator {
         synchronized(constructorsCache) { constructorsCache[declaringClass]?.get(key) }
             ?.get(declaringClass) { it.isApplicable(args, isPublic) }?.let { return it }
         val constructors = declaringClass.declaredConstructors
-        val (index, constructor) = select(declaringClass, constructors, args, isPublic) ?: return null
+        val [index, constructor] = select(declaringClass, constructors, args, isPublic) ?: return null
         synchronized(constructorsCache) {
             constructorsCache.getOrPut(declaringClass) { HashMap() }[key] = CachedConstructor(index, constructors.size, constructor)
         }
@@ -138,10 +138,10 @@ private object InstanceCreator {
         }
         // Same as Java overload resolution: try without unboxing first, then allow unboxing and widening.
         booleanArrayOf(false, true).forEach { allowUnboxing ->
-            val applicable = candidates.filter { (_, types) -> types.indices.all { types[it].acceptsArgument(args[it], allowUnboxing) } }
+            val applicable = candidates.filter { [_, types] -> types.indices.all { types[it].acceptsArgument(args[it], allowUnboxing) } }
             if (applicable.isEmpty()) return@forEach
-            val mostSpecific = applicable.filter { (_, types) ->
-                applicable.all { (_, otherTypes) -> types === otherTypes || types.isMoreSpecificThan(otherTypes) }
+            val mostSpecific = applicable.filter { [_, types] ->
+                applicable.all { [_, otherTypes] -> types === otherTypes || types.isMoreSpecificThan(otherTypes) }
             }
 
             return mostSpecific.singleOrNull()?.first ?: throw IllegalArgumentException(
