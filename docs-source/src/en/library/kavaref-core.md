@@ -279,31 +279,6 @@ because it pollutes the namespace (for example `File.resolve("/path/to/file")`),
 
 :::
 
-::: danger
-
-In `MemberResolver` inherited from `InstanceAwareResolver`, the type of `of(instance)` requires the same type as the currently reflected `Class` instance generic type.
-Unless the `Class` generic type is not specified, or the `Class` generic type is set to `Any`.
-
-If `of(instance)` shows a `Required: Nothing?` error (this is usually due to `Class` created via `Class.forName(...)` or `ClassLoader.loadClass(...)`),
-then your `Class` is `Class<*>` (in Java it is `Class<?>`).
-At this time, if you do not want to specify the type, please set or convert it to `Class<Any>`, as follows.
-
-> The following example
-
-```kotlin
-val myClass = Class.forName("com.xxx.MyClass") as Class<Any>
-// Suppose this is an instance of this Class.
-val myClassInstance: Any
-myClass.resolve()
-    .firstMethod {
-        // ...
-    }.of(myClassInstance).invoke(...)
-```
-
-You can also use [Create Class Object](kavaref-extension.md#create-class-object) provided in [kavaref-extension](kavaref-extension.md) to solve this problem.
-
-:::
-
 ### Freedom Conditions
 
 In `MemberCondition`, `name`, `type`, `parameterCount` and other conditions can all use the Kotlin DSL feature to create free filtering conditions.

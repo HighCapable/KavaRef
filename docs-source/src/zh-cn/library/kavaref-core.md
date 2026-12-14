@@ -266,30 +266,6 @@ val test = Test::class.resolve()
 
 :::
 
-::: danger
-
-在继承于 `InstanceAwareResolver` 的 `MemberResolver` 中，`of(instance)` 的类型要求与当前反射的 `Class` 实例泛型类型相同，
-除非不指定 `Class` 泛型类型，或将 `Class` 泛型类型设置为 `Any`。
-
-如果 `of(instance)` 出现 `Required: Nothing?` 错误 (这通常由于 `Class` 通过 `Class.forName(...)` 或 `ClassLoader.loadClass(...)` 创建)，
-则是你的 `Class` 为 `Class<*>` (Java 中是 `Class<?>`)，此时如果你不想指定类型，请设置或转换为 `Class<Any>`，就像下面这样。
-
-> 示例如下
-
-```kotlin
-val myClass = Class.forName("com.xxx.MyClass") as Class<Any>
-// 假设这就是这个 Class 的实例
-val myClassInstance: Any
-myClass.resolve()
-    .firstMethod {
-        // ...
-    }.of(myClassInstance).invoke(...)
-```
-
-你也可以使用 [kavaref-extension](kavaref-extension.md) 中提供的 [创建 Class 对象](kavaref-extension.md#创建-class-对象) 来解决这个问题。
-
-:::
-
 ### 自由条件
 
 在 `MemberCondition` 中，`name`、`type`、`parameterCount` 等条件都可以使用 Kotlin DSL 特性创建自由过滤条件。
