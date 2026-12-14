@@ -682,8 +682,8 @@ Test::class.resolve()
 
 KavaRef provides its own log management function, you can set the minimum log level through `KavaRef.logLevel`.
 
-You can set `KavaRef.logLevel = KavaRefRuntime.LogLevel.DEBUG` to enable DEBUG level logs so that KavaRef
-prints more detailed step-by-step filtering condition logs to the console during the filtering process.
+You can set `KavaRef.logLevel = KavaRefRuntime.LogLevel.DEBUG` to enable DEBUG level logs. Each resolution produces a filtering summary
+with the starting class, member kind, conditions, classes actually checked, and full signatures of the final matches.
 
 If you want to turn off all log printing of KavaRef, you can set `KavaRef.logLevel = KavaRefRuntime.LogLevel.OFF`.
 
