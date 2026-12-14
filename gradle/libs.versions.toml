@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
-dokka = "2.3.0"
+kotlin = "2.5.0"
+dokka = "2.3.1"
 maven-publish = "0.37.0"
 # The project current support min sdk version is 21,
 # suppress the warning about using newer versions of dependencies that may require higher min sdk version.
