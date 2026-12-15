@@ -23,6 +23,7 @@ package com.highcapable.kavaref.demo
 
 import com.highcapable.kavaref.KavaRef
 import com.highcapable.kavaref.KavaRef.Companion.resolve
+import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.runtime.KavaRefRuntime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.lang.reflect.Type
 
 /**
  * Filter summaries describe final results, short-circuit rejections and runtime failures per resolution.
@@ -209,6 +211,37 @@ class FilterDiagnosticTest {
         assertTrue(logs, summary.contains("JavaApiFixtures()"))
         assertTrue(logs, summary.contains("JavaApiFixtures(java.lang.String)"))
         assertTrue(logs, summary.contains("missed={}, errors={}"))
+    }
+
+    @Test
+    fun silentMissesMatchTypesWithoutDescribingThem() {
+        val matchedTypes = mutableListOf<Type>()
+        var descriptions = 0
+        val matcher = object : TypeMatcher {
+            override fun matches(type: Type): Boolean {
+                matchedTypes += type
+                return false
+            }
+
+            override fun toString(): String {
+                descriptions++
+                return "unmatched type"
+            }
+        }
+
+        val logs = captureLogs {
+            val scope = RuntimeConditionFixtures::class.resolve().optional(silent = true)
+            assertTrue(scope.method { name = "instanceValue"; genericReturnType(matcher) }.isEmpty())
+            assertTrue(scope.field { name = "items"; genericType(matcher) }.isEmpty())
+            assertTrue(HandlerFixtures.Target::class.resolve().optional(silent = true).constructor {
+                parameterCount = 1
+                genericParameters(matcher)
+            }.isEmpty())
+        }
+
+        assertEquals(listOf(String::class.java, RuntimeConditionFixtures::class.java.getDeclaredField("items").genericType, String::class.java), matchedTypes)
+        assertEquals(0, descriptions)
+        assertEquals("", logs)
     }
 
     @Test

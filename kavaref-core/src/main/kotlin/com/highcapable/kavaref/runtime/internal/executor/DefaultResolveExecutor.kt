@@ -202,6 +202,8 @@ internal class DefaultResolveExecutor : ResolveExecutor {
         kind: MemberKind,
         configuration: ResolveConfiguration<T>
     ): List<R> {
+        if (configuration.optional == ResolveConfiguration.Optional.SILENT) return emptyList()
+
         val exceptionNote = "If you want to ignore this exception, add optional() to your condition."
         val superclassMode = plan.superclass
         val superclassNote = when (superclassMode) {

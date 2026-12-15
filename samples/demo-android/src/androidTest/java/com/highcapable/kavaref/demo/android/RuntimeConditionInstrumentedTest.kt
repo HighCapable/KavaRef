@@ -28,6 +28,7 @@ import com.highcapable.kavaref.KavaRef
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.MethodCondition
 import com.highcapable.kavaref.condition.extension.mergeWith
+import com.highcapable.kavaref.condition.matcher.base.TypeMatcher
 import com.highcapable.kavaref.condition.type.Modifiers
 import com.highcapable.kavaref.runtime.KavaRefRuntime
 import org.junit.Assert.assertEquals
@@ -37,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.reflect.ParameterizedType
+import java.lang.reflect.Type
 
 /**
  * Runtime condition failures reject affected members and appear in lookup diagnostics and optional logs.
@@ -133,6 +135,37 @@ class RuntimeConditionInstrumentedTest {
         assertTrue(warning, warning.contains("\n      Caused by: java.lang.IllegalArgumentException: cause\n"))
         assertNull(throwable)
         assertTrue(captureLogs { resolver.optional(silent = true).method(condition) }.isEmpty())
+    }
+
+    @Test
+    fun silentMissesMatchTypesWithoutDescribingThem() {
+        val matchedTypes = mutableListOf<Type>()
+        var descriptions = 0
+        val matcher = object : TypeMatcher {
+            override fun matches(type: Type): Boolean {
+                matchedTypes += type
+                return false
+            }
+
+            override fun toString(): String {
+                descriptions++
+                return "unmatched type"
+            }
+        }
+
+        val logs = captureLogs {
+            val scope = RuntimeConditionFixtures::class.resolve().optional(silent = true)
+            assertTrue(scope.method { name = "instanceValue"; genericReturnType(matcher) }.isEmpty())
+            assertTrue(scope.field { name = "items"; genericType(matcher) }.isEmpty())
+            assertTrue(HandlerFixtures.Target::class.resolve().optional(silent = true).constructor {
+                parameterCount = 1
+                genericParameters(matcher)
+            }.isEmpty())
+        }
+
+        assertEquals(listOf(String::class.java, RuntimeConditionFixtures::class.java.getDeclaredField("items").genericType, String::class.java), matchedTypes)
+        assertEquals(0, descriptions)
+        assertTrue(logs.isEmpty())
     }
 
     @Test

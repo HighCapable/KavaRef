@@ -121,7 +121,9 @@ internal abstract class ResolveMemberPlan<T : Any, M : Member>(
         name: String,
         key: R?,
         predicate: (key: R, value: T) -> Boolean
-    ) = filter { value -> context.testFixed(name, key, value) { predicate(it, value) } }
+    ) = if (key != null && !(key is Collection<*> && key.isEmpty()))
+        filter { value -> context.testFixed(name, key, value) { predicate(it, value) } }
+    else this
 
     protected fun <T : Any, R : Any> Sequence<T>.filterCondition(
         context: ResolveContext,

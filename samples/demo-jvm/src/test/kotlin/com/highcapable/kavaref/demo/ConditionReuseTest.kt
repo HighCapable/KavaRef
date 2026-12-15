@@ -138,6 +138,38 @@ class ConditionReuseTest {
     }
 
     @Test
+    fun emptyParameterCollectionsLeaveSignaturesUnrestricted() {
+        val scope = HandlerFixtures.Target::class.resolve()
+
+        val methods = scope.method { parameters(); parametersNot(); genericParameters(); genericParametersNot() }
+        val constructors = scope.constructor { parameters(); parametersNot(); genericParameters(); genericParametersNot() }
+
+        assertEquals(listOf("greet", "hidden"), methods.map { it.self.name }.sorted())
+        assertEquals(listOf(0, 1), constructors.map { it.self.parameterTypes.size }.sorted())
+        assertEquals(listOf("hidden"), scope.method { emptyParameters() }.map { it.self.name })
+        assertEquals(listOf(0), scope.constructor { emptyParameters() }.map { it.self.parameterTypes.size })
+    }
+
+    @Test
+    fun reusedConditionsObservePopulatedAndClearedFilters() {
+        val condition = HandlerFixtures.Target::class.resolve().constructor()
+        assertEquals(listOf(0, 1), condition.build().map { it.self.parameterTypes.size }.sorted())
+
+        condition.parameters += String::class
+
+        assertEquals(listOf(1), condition.build().map { it.self.parameterTypes.size })
+
+        condition.parameters.clear()
+        condition.parameterCount = 0
+
+        assertEquals(listOf(0), condition.build().map { it.self.parameterTypes.size })
+
+        condition.parameterCount = null
+
+        assertEquals(listOf(0, 1), condition.build().map { it.self.parameterTypes.size }.sorted())
+    }
+
+    @Test
     fun constructorCopyAndMergeKeepIndependentParameterFilters() {
         val scope = HandlerFixtures.Target::class.resolve()
         val original = ConstructorCondition<HandlerFixtures.Target>().parameters { it == listOf(String::class.java) }
