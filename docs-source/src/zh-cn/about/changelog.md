@@ -8,7 +8,59 @@
 
 :::
 
-### 1.1.1 | 2026.10.09 &ensp;<Badge type="latest" text="最新" vertical="middle" />
+### 1.2.0 | 2026.12.15 &ensp;<Badge type="latest" text="最新" vertical="middle" />
+
+- 调整平台底座，将成员条件 API 从 [kavaref-core](../library/kavaref-core.md) 下放至 [kavaref-android](../library/kavaref-android.md)、[kavaref-jvm](../library/kavaref-jvm.md)
+- 改善跨线程修改全局日志设置、成员来源与类加载器时的可见性
+
+#### kavaref-core
+
+- <u>**⚠️ 破坏性更新：**</u>调整 `typeParameters`、`typeParametersNot` 条件属性为 `List`
+- <u>**⚠️ 破坏性更新：**</u>调整 Java 条件工具入口为 `MemberConditionUtils`、`TypeMatcherUtils`
+- <u>**⚠️ 破坏性更新：**</u>调整 `firstMethod` 等便利重载与 `KClass` 类型匹配工具为 Kotlin 专用
+- <u>**⚠️ 破坏性更新：**</u>调整 `defaultValue(value)` 为仅接受非空固定值
+- 新增原生反射成员的 `createResolver()` 扩展
+- 新增 `superclass` 的 `filter` 参数，用于选择参与解析的类
+- 新增 `annotations`、`typeParameters`、`genericParameters` 等自由条件重载
+- 新增 `annotations(type) { ... }`，支持按指定类型展开可重复注解
+- 新增 `parameters { types, parameters -> ... }`，支持同时过滤参数类型与参数信息
+- 新增 `genericString`、`emptyGenericParameters()` 等条件
+- 新增 `ExactTypeMatcher`、`Type.toTypeMatcher()` 与 `TypeMatcher` 的 Lambda 支持
+- 新增 `typeVar` 的上界与声明者约束，以及 `withOwner()` 所属类型匹配
+- 扩展 `VagueType` 对泛型条件与注解条件的支持
+- 调整 `Class.resolve()`、`KClass.resolve()` 的泛型，支持投影类型的实例绑定
+- 完善 `optional()`、`WildcardTypeMatcher`、`Modifiers.matching()` 的 Java 调用支持
+- 完善字符串类型条件对多个类加载器的支持
+- 修复无效类型条件可能被其它过滤条件掩盖的问题
+- 改进解析日志与异常信息，支持显示数组内容与访问失败原因
+- 优化成员过滤性能与静默可选模式的开销
+
+#### kavaref-android
+
+- <u>**⚠️ 破坏性更新：**</u>移除 `annotatedReturnType` 等 Android 不支持的类型注解条件
+- 移除 Lint 规则 `UnsupportedExecutableCondition`
+- 调整 `EmptyConditionArguments` 为警告，`ReplaceWithKavaRefExtension` 为信息提示
+- 修复 `isDefault`、`isDefaultNot` 在 API 24 以下错误匹配的问题
+- 修复 Lint 对空参数条件、类加载与修饰符等用法的误报及快速修复错误
+
+#### kavaref-jvm
+
+- 新增字段 `annotatedType`、`annotatedTypeNot` 条件
+- 新增 `annotatedType`、`annotatedReturnType` 等类型注解的自由条件重载
+
+#### kavaref-extension
+
+- <u>**⚠️ 破坏性更新：**</u>调整 `ClassLoaderProvider.classLoader` 的访问器为静态方法
+- <u>**⚠️ 破坏性更新：**</u>调整 `ArrayClass` 的返回类型为 `Class<Any>`
+- <u>**⚠️ 破坏性更新：**</u>移除 `asParameterizedType`、`isSubclassOf` 等类型工具的不必要泛型参数
+- <u>**⚠️ 破坏性更新：**</u>调整 `createInstance()` 找不到构造方法时的异常为 `NoSuchMethodException`
+- <u>**⚠️ 破坏性更新：**</u>调整 `VariousClass.load()` 在候选类全部不存在时抛出 `ClassNotFoundException`
+- <u>**⚠️ 破坏性更新：**</u>调整 `LazyClass.getValue()` 为 Kotlin 专用
+- 新增 `makeAccessible` 的失败回调与 `Field`、`Method` 的修饰符扩展
+- 弃用不适用于 `Class` 的修饰符扩展与过于宽泛的 `Member` 修饰符扩展
+- 修复 `VariousClass` 在候选类初始化失败后无法继续加载的问题
+
+### 1.1.1 | 2026.10.09 &ensp;<Badge type="warning" text="过旧" vertical="middle" />
 
 #### kavaref-core
 

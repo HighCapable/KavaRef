@@ -14,7 +14,59 @@ Time zone of version release date: **UTC+8**
 
 :::
 
-### 1.1.1 | 2026.10.09 &ensp;<Badge type="latest" text="latest" vertical="middle" />
+### 1.2.0 | 2026.12.15 &ensp;<Badge type="latest" text="latest" vertical="middle" />
+
+- Adjusted the platform bases, moving member condition APIs from [kavaref-core](../library/kavaref-core.md) to [kavaref-android](../library/kavaref-android.md) and [kavaref-jvm](../library/kavaref-jvm.md)
+- Improved cross-thread visibility of changes to global logging settings, member sources and class loaders
+
+#### kavaref-core
+
+- <u>**⚠️ Breaking Change:**</u> Changed `typeParameters` and `typeParametersNot` condition properties to `List`
+- <u>**⚠️ Breaking Change:**</u> Changed the Java condition utility entry points to `MemberConditionUtils` and `TypeMatcherUtils`
+- <u>**⚠️ Breaking Change:**</u> Made convenience overloads such as `firstMethod` and `KClass` type matching utilities Kotlin-only
+- <u>**⚠️ Breaking Change:**</u> Changed `defaultValue(value)` to accept only non-null fixed values
+- Added the `createResolver()` extension for native reflection members
+- Added the `filter` parameter to `superclass` to select classes for resolution
+- Added predicate overloads for conditions such as `annotations`, `typeParameters` and `genericParameters`
+- Added `annotations(type) { ... }` to expand repeatable annotations of a specified type
+- Added `parameters { types, parameters -> ... }` to filter parameter types and parameter information together
+- Added conditions such as `genericString` and `emptyGenericParameters()`
+- Added `ExactTypeMatcher`, `Type.toTypeMatcher()` and lambda support for `TypeMatcher`
+- Added bounds and declaration constraints to `typeVar`, and owner type matching with `withOwner()`
+- Extended `VagueType` support for generic and annotation conditions
+- Adjusted `Class.resolve()` and `KClass.resolve()` generics to support instance binding with projected types
+- Improved Java support for `optional()`, `WildcardTypeMatcher` and `Modifiers.matching()`
+- Improved support for multiple class loaders in string type conditions
+- Fixed invalid type conditions being hidden by other filters
+- Improved resolution logs and error messages to show array contents and access failure causes
+- Improved member filtering performance and reduced silent optional resolution overhead
+
+#### kavaref-android
+
+- <u>**⚠️ Breaking Change:**</u> Removed unsupported type annotation conditions on Android, such as `annotatedReturnType`
+- Removed the `UnsupportedExecutableCondition` Lint rule
+- Changed `EmptyConditionArguments` to a warning and `ReplaceWithKavaRefExtension` to an informational hint
+- Fixed `isDefault` and `isDefaultNot` incorrectly matching members below API 24
+- Fixed Lint false positives and quick fixes for empty condition arguments, class loading, modifiers and related usage
+
+#### kavaref-jvm
+
+- Added field `annotatedType` and `annotatedTypeNot` conditions
+- Added predicate overloads for type annotation conditions such as `annotatedType` and `annotatedReturnType`
+
+#### kavaref-extension
+
+- <u>**⚠️ Breaking Change:**</u> Changed the accessors of `ClassLoaderProvider.classLoader` to static methods
+- <u>**⚠️ Breaking Change:**</u> Changed the return type of `ArrayClass` to `Class<Any>`
+- <u>**⚠️ Breaking Change:**</u> Removed unnecessary type parameters from type utilities such as `asParameterizedType` and `isSubclassOf`
+- <u>**⚠️ Breaking Change:**</u> Changed `createInstance()` to throw `NoSuchMethodException` when no suitable constructor is found
+- <u>**⚠️ Breaking Change:**</u> Changed `VariousClass.load()` to throw `ClassNotFoundException` when all candidate classes are missing
+- <u>**⚠️ Breaking Change:**</u> Made `LazyClass.getValue()` Kotlin-only
+- Added a failure callback to `makeAccessible` and modifier extensions on `Field` and `Method`
+- Deprecated inapplicable `Class` modifier extensions and overly broad `Member` modifier extensions
+- Fixed `VariousClass` failing to continue loading after a candidate fails to initialize
+
+### 1.1.1 | 2026.10.09 &ensp;<Badge type="warning" text="stale" vertical="middle" />
 
 #### kavaref-core
 
