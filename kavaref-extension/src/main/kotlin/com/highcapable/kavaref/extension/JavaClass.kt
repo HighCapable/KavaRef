@@ -783,54 +783,29 @@ val Class<*>.isAbstract get() = Modifier.isAbstract(modifiers)
 
 // region Deprecated properties for backward compatibility
 
-/**
- * Checks if the [Class] is synchronized.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Class<*>.isSynchronized get() = false
+/** Checks if the [Class] is synchronized. */
+@Suppress("DeprecatedCallableAddReplaceWith")
+@Deprecated(message = "This modifier is not applicable to classes.")
+val Class<*>.isSynchronized get() = Modifier.isSynchronized(modifiers)
 
-/**
- * Checks if the [Class] is volatile.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Class<*>.isVolatile get() = false
+/** Checks if the [Class] is volatile. */
+@Suppress("DeprecatedCallableAddReplaceWith")
+@Deprecated(message = "This modifier is not applicable to classes.")
+val Class<*>.isVolatile get() = Modifier.isVolatile(modifiers)
 
-/**
- * Checks if the [Class] is transient.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Class<*>.isTransient get() = false
+/** Checks if the [Class] is transient. */
+@Suppress("DeprecatedCallableAddReplaceWith")
+@Deprecated(message = "This modifier is not applicable to classes.")
+val Class<*>.isTransient get() = Modifier.isTransient(modifiers)
 
-/**
- * Checks if the [Class] is native.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Class<*>.isNative get() = false
+/** Checks if the [Class] is native. */
+@Suppress("DeprecatedCallableAddReplaceWith")
+@Deprecated(message = "This modifier is not applicable to classes.")
+val Class<*>.isNative get() = Modifier.isNative(modifiers)
 
-/**
- * Checks if the [Class] is strict.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Class<*>.isStrict get() = false
+/** Checks if the [Class] is strict. */
+@Suppress("DeprecatedCallableAddReplaceWith")
+@Deprecated(message = "This modifier is not applicable to classes.")
+val Class<*>.isStrict get() = Modifier.isStrict(modifiers)
 
 // endregion

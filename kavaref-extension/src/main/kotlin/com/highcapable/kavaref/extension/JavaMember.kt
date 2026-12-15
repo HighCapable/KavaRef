@@ -182,95 +182,83 @@ val Method.isAbstract get() = Modifier.isAbstract(modifiers)
 
 // region Deprecated properties for backward compatibility
 
-/**
- * Checks if the [Member] is static.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isStatic get() = false
+/** Checks if the [Member] is static. */
+@Deprecated(
+    message = "Use Method.isStatic or Field.isStatic instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> (member is Method && member.isStatic) || (member is Field && member.isStatic) }",
+        "java.lang.reflect.Method", "java.lang.reflect.Field", "com.highcapable.kavaref.extension.isStatic"
+    )
+)
+val Member.isStatic get() = Modifier.isStatic(sourceModifiers)
 
-/**
- * Checks if the [Member] is final.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isFinal get() = false
+/** Checks if the [Member] is final. */
+@Deprecated(
+    message = "Use Method.isFinal or Field.isFinal instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> (member is Method && member.isFinal) || (member is Field && member.isFinal) }",
+        "java.lang.reflect.Method", "java.lang.reflect.Field", "com.highcapable.kavaref.extension.isFinal"
+    )
+)
+val Member.isFinal get() = Modifier.isFinal(sourceModifiers)
 
-/**
- * Checks if the [Member] is synchronized.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isSynchronized get() = false
+/** Checks if the [Member] is synchronized. */
+@Deprecated(
+    message = "Use Method.isSynchronized instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> member is Method && member.isSynchronized }",
+        "java.lang.reflect.Method", "com.highcapable.kavaref.extension.isSynchronized"
+    )
+)
+val Member.isSynchronized get() = Modifier.isSynchronized(sourceModifiers)
 
-/**
- * Checks if the [Member] is volatile.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isVolatile get() = false
+/** Checks if the [Member] is volatile. */
+@Deprecated(
+    message = "Use Field.isVolatile instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> member is Field && member.isVolatile }",
+        "java.lang.reflect.Field", "com.highcapable.kavaref.extension.isVolatile"
+    )
+)
+val Member.isVolatile get() = Modifier.isVolatile(sourceModifiers)
 
-/**
- * Checks if the [Member] is transient.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isTransient get() = false
+/** Checks if the [Member] is transient. */
+@Deprecated(
+    message = "Use Field.isTransient instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> member is Field && member.isTransient }",
+        "java.lang.reflect.Field", "com.highcapable.kavaref.extension.isTransient"
+    )
+)
+val Member.isTransient get() = Modifier.isTransient(sourceModifiers)
 
-/**
- * Checks if the [Member] is native.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isNative get() = false
+/** Checks if the [Member] is native. */
+@Deprecated(
+    message = "Use Method.isNative instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> member is Method && member.isNative }",
+        "java.lang.reflect.Method", "com.highcapable.kavaref.extension.isNative"
+    )
+)
+val Member.isNative get() = Modifier.isNative(sourceModifiers)
 
-/**
- * Checks if the [Member] is an interface.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isInterface get() = false
+/** Checks if the [Member] is an interface. */
+@Deprecated(message = "This modifier is not applicable to members.")
+val Member.isInterface get() = Modifier.isInterface(sourceModifiers)
 
-/**
- * Checks if the [Member] is abstract.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isAbstract get() = false
+/** Checks if the [Member] is abstract. */
+@Deprecated(
+    message = "Use Method.isAbstract instead.",
+    replaceWith = ReplaceWith(
+        "this.let { member -> member is Method && member.isAbstract }",
+        "java.lang.reflect.Method", "com.highcapable.kavaref.extension.isAbstract"
+    )
+)
+val Member.isAbstract get() = Modifier.isAbstract(sourceModifiers)
 
-/**
- * Checks if the [Member] is strict.
- *
- * - This property is deprecated and no longer has any effect.
- * @return [Boolean]
- */
-@Suppress("DeprecatedCallableAddReplaceWith", "UnusedReceiverParameter")
-@Deprecated(message = "This property no longer has any effect.")
-val Member.isStrict get() = false
+/** Checks if the [Member] is strict. */
+@Deprecated(message = "This modifier is not applicable to all member types.")
+val Member.isStrict get() = Modifier.isStrict(sourceModifiers)
 
 // endregion
 
